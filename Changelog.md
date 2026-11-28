@@ -46,6 +46,15 @@ The first Weststar release: Northstar 1.0.27 ported from GTK 4 to SDL3.
   that asks whether to run as administrator anyway can be told not to
   ask again, which sets `allow_administrator = true` in the settings
   file (off by default).
+* Dependencies: zlib moves to 1.4 (a buffer overflow in non-blocking
+  `gzwrite()`, CVE-2026-85091), zstd to 1.6.0 (an out-of-bounds read,
+  CVE-2026-124851) and Brotli to 1.2.1 (an out-of-bounds write,
+  CVE-2026-111497), where the browser builds them from their wraps, as
+  in the Windows XP build. WrapDB has no meson ports of these versions
+  yet: its ports of the previous ones are kept in
+  `subprojects/packagefiles`, with Brotli 1.2's new sources added, and
+  zstd's port leaves out the pre-1.0 legacy formats as upstream's
+  build now does.
 * Removed: WebGL, `<video>`, Media Source Extensions, camera capture,
   Northstar's packaging, and, for now, printing and PDF export
   (`--export=pdf:`).
