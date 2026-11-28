@@ -288,9 +288,10 @@ ns_security_sri_check(const char *integrity_attr,
 }
 
 #ifdef G_OS_WIN32
-/* Returns TRUE if the process token is a member of the Administrators group. */
+/* Returns TRUE if token (an impersonation token, or NULL for this
+ * process) holds the Administrators group enabled. */
 static gboolean
-ns_win_is_elevated(void)
+ns_win_token_is_admin(HANDLE token)
 {
     SID_IDENTIFIER_AUTHORITY nt_auth = SECURITY_NT_AUTHORITY;
     PSID admins_sid = NULL;
@@ -299,10 +300,31 @@ ns_win_is_elevated(void)
             SECURITY_BUILTIN_DOMAIN_RID, DOMAIN_ALIAS_RID_ADMINS,
             0, 0, 0, 0, 0, 0, &admins_sid))
         return FALSE;
-    if (!CheckTokenMembership(NULL, admins_sid, &is_member))
+    if (!CheckTokenMembership(token, admins_sid, &is_member))
         is_member = FALSE;
     FreeSid(admins_sid);
     return is_member ? TRUE : FALSE;
+}
+
+/* Returns TRUE if the process token is a member of the Administrators group. */
+static gboolean
+ns_win_is_elevated(void)
+{
+    return ns_win_token_is_admin(NULL);
+}
+
+/* Returns TRUE if the primary token tok is an administrator's too, as
+ * the shell's is where there is no UAC (Windows XP, ReactOS, UAC off). */
+static gboolean
+ns_win_primary_token_is_admin(HANDLE tok)
+{
+    HANDLE imp = NULL;
+    if (!DuplicateTokenEx(tok, TOKEN_QUERY, NULL, SecurityIdentification,
+                          TokenImpersonation, &imp))
+        return FALSE;
+    gboolean admin = ns_win_token_is_admin(imp);
+    CloseHandle(imp);
+    return admin;
 }
 
 /* Relaunches this command line with the shell's unelevated token; TRUE if started. */
@@ -331,7 +353,9 @@ ns_win_relaunch_deelevated(void)
             gboolean shell_elevated =
                 GetTokenInformation(user_tok, TokenElevation, &elev,
                                     sizeof elev, &got) && elev.TokenIsElevated;
-            if (!shell_elevated) {
+            /* Without UAC the shell runs with the same administrator
+             * rights: relaunching with its token would gain nothing. */
+            if (!shell_elevated && !ns_win_primary_token_is_admin(user_tok)) {
                 wchar_t exe[4096];
                 DWORD n = GetModuleFileNameW(NULL, exe, G_N_ELEMENTS(exe));
                 LPWSTR app = (n > 0 && n < G_N_ELEMENTS(exe)) ? exe : NULL;
@@ -339,18 +363,28 @@ ns_win_relaunch_deelevated(void)
                 gsize bytes = ((gsize)lstrlenW(src) + 1) * sizeof(wchar_t);
                 LPWSTR cmd = g_malloc(bytes);
                 memcpy(cmd, src, bytes);
+                /* CreateProcessWithTokenW does not inherit the caller's
+                 * environment: given no block, it builds a fresh one from
+                 * the token user's profile, which drops NS_DEELEVATED and
+                 * every other variable this process was started with. Pass
+                 * our own block, marked, explicitly. */
                 SetEnvironmentVariableW(L"NS_DEELEVATED", L"1");
+                LPWCH env = GetEnvironmentStringsW();
                 STARTUPINFOW si;
                 memset(&si, 0, sizeof si);
                 si.cb = sizeof si;
                 PROCESS_INFORMATION pi;
                 memset(&pi, 0, sizeof pi);
-                if (CreateProcessWithTokenW(user_tok, 0, app, cmd, 0,
-                                            NULL, NULL, &si, &pi)) {
+                if (env &&
+                    CreateProcessWithTokenW(user_tok, 0, app, cmd,
+                                            CREATE_UNICODE_ENVIRONMENT,
+                                            env, NULL, &si, &pi)) {
                     CloseHandle(pi.hProcess);
                     CloseHandle(pi.hThread);
                     relaunched = TRUE;
                 }
+                if (env) FreeEnvironmentStringsW(env);
+                SetEnvironmentVariableW(L"NS_DEELEVATED", NULL);
                 g_free(cmd);
             }
             CloseHandle(user_tok);
