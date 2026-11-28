@@ -67,8 +67,12 @@ jobs:
           update: false
           cache: true
           # The browser needs no GLib: glib2 is here only for nscore's
-          # tests against GLib (meson test --suite nscore). (MSYS2's
-          # HarfBuzz links GLib for itself, so it is installed anyway.)
+          # tests against GLib (meson test --suite nscore). MSYS2's
+          # HarfBuzz links GLib, its FreeType HarfBuzz and its fontconfig
+          # FreeType, so none of them is installed: HarfBuzz and FreeType
+          # are built from their subprojects without GLib and the fonts
+          # are found by nsfc (scripts/windows-ucrt64.ini). libpng is
+          # FreeType's, for colour bitmap glyphs.
           install: >-
             git
             diffutils
@@ -82,15 +86,13 @@ jobs:
             mingw-w64-ucrt-x86_64-ccache
             mingw-w64-ucrt-x86_64-sdl3
             mingw-w64-ucrt-x86_64-glib2
-            mingw-w64-ucrt-x86_64-harfbuzz
             mingw-w64-ucrt-x86_64-fribidi
-            mingw-w64-ucrt-x86_64-fontconfig
-            mingw-w64-ucrt-x86_64-freetype
             mingw-w64-ucrt-x86_64-curl
             mingw-w64-ucrt-x86_64-openssl
             mingw-w64-ucrt-x86_64-ca-certificates
             mingw-w64-ucrt-x86_64-sqlite3
             mingw-w64-ucrt-x86_64-zlib
+            mingw-w64-ucrt-x86_64-libpng
             mingw-w64-ucrt-x86_64-brotli
             mingw-w64-ucrt-x86_64-zstd
             mingw-w64-ucrt-x86_64-libavif
@@ -121,16 +123,19 @@ jobs:
           ld.lld --version
           meson --version
           ninja --version
-          pkg-config --modversion sdl3 freetype2 libcurl
+          pkg-config --modversion sdl3 fribidi libcurl
 
+      # As the release bundle is built (scripts/windows-ucrt64.ini):
+      # HarfBuzz and FreeType from their subprojects, without GLib, linked
+      # statically; fonts found by nsfc; no spell checking.
       - name: Build (ThinLTO via LLD on main, no LTO on pull requests)
         run: |
           export CC="ccache clang"
           export CC_LD=lld
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            meson setup builddir --werror -Db_lto=false -Dpdfjs=disabled
+            meson setup builddir --werror --native-file scripts/windows-ucrt64.ini -Db_lto=false -Dpdfjs=disabled
           else
-            meson setup builddir --werror -Db_lto=true -Db_lto_mode=thin -Dpdfjs=disabled
+            meson setup builddir --werror --native-file scripts/windows-ucrt64.ini -Db_lto=true -Db_lto_mode=thin -Dpdfjs=disabled
             THINLTO_CACHE_DIR=$(cygpath -m "$RUNNER_TEMP/thinlto-cache")
             mkdir -p "$THINLTO_CACHE_DIR"
             meson configure builddir -Dc_link_args="-Wl,--thinlto-cache-dir=$THINLTO_CACHE_DIR -Wl,--thinlto-cache-policy=cache_size_bytes=300m"
@@ -147,8 +152,8 @@ jobs:
           GFX_TEST_OUT="$(cygpath -m "$PWD/gfx-test-out")" meson test -C builddir --suite gfx --print-errorlogs
 
       - name: nsfc and SDL layer tests
-        # The in-tree font finder (this build finds its fonts through
-        # fontconfig), with one of Windows' own fonts to scan.
+        # The in-tree font finder, which this build finds its fonts with,
+        # with one of Windows' own fonts to scan.
         run: |
           NSFC_TEST_FONT="C:/Windows/Fonts/arial.ttf" \
             meson test -C builddir --suite nsfc --suite plat --print-errorlogs
@@ -163,8 +168,8 @@ jobs:
           grep -q 'Core library *: nscore' builddir/meson-logs/meson-log.txt
           objdump -p builddir/src/sdl/weststar.exe | grep 'DLL Name'
           ! objdump -p builddir/src/sdl/weststar.exe | grep -i -E 'DLL Name: lib(glib|gobject|gio|gmodule|pango)'
-          # Nor does any of its sources read a GLib header, though
-          # HarfBuzz's pkg-config file puts GLib's on the include path:
+          # Nor does any of its sources read a GLib header (a system
+          # HarfBuzz's pkg-config file puts GLib's on the include path):
           # only nscore's tests against GLib may.
           ! ninja -C builddir -t deps |
             awk '/^[^ ]/ { t = $1 } /glib-2\.0\/glib/ { print t }' | grep -v 'vs-glib'
@@ -261,18 +266,25 @@ jobs:
           grep 'text lines' pitch.txt
           awk '/text lines/ { split($5, r, /\.\./); n = $3 + 0; t = r[1] + 0; b = r[2] + 0; ok = (n == 600 && t >= -1 && t <= 4 && b >= 13676 && b <= 13681) } END { exit !ok }' pitch.txt
 
-      # The binary with the UCRT64 DLLs it links and fontconfig's
-      # configuration: what a Windows package would hold.
+      # The binary with the UCRT64 DLLs it links: what a Windows package
+      # would hold. Its fonts are found by nsfc, so no fontconfig
+      # configuration goes with it.
       - name: Bundle
         run: |
-          mkdir -p bundle/etc
+          mkdir -p bundle
           cp builddir/src/sdl/weststar.exe bundle/
           ldd bundle/weststar.exe | awk 'tolower($3) ~ /ucrt64/ {print $3}' | sort -u |
             while read -r dll; do cp "$dll" bundle/; done
-          cp -r /ucrt64/etc/fonts bundle/etc/
           ls bundle
           # The browser must not link Cairo.
           ! ls bundle | grep -i -E 'cairo|pixman'
+
+      # Nor may a library it links bring GLib into the folder: MSYS2's
+      # HarfBuzz, FreeType (through HarfBuzz), fontconfig (through
+      # FreeType) and Enchant would, with PCRE2 and graphite2.
+      - name: No GLib DLL in the bundle
+        run: |
+          ! ls bundle | grep -i -E '^lib(glib|gobject|gio|gmodule|gthread|pcre2|graphite2|harfbuzz|freetype|fontconfig|enchant)'
 
       # For release.yml: the bundle, with the translations, the bundled
       # Safe Browsing list and the CA certificates where the browser looks

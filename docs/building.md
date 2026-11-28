@@ -88,10 +88,40 @@ Add `mingw-w64-ucrt-x86_64-glib2` to run nscore's tests against GLib, and
 `mingw-w64-ucrt-x86_64-enchant` (with a provider and dictionaries) for
 spell checking. To run
 it outside the MSYS2 shell, put it in a folder with the UCRT64 DLLs it
-links (`ldd weststar.exe`) and `/ucrt64/etc/fonts` as `etc/fonts`: the
-`windows` workflow (`.github/workflows/windows.yml`) builds exactly that
-bundle and checks that it starts with only the Windows system folders on
-`PATH`.
+links (`ldd weststar.exe`), and with `/ucrt64/etc/fonts` as `etc/fonts`
+if it was built with fontconfig.
+
+### The Windows release bundle
+
+MSYS2's HarfBuzz links GLib, its FreeType links HarfBuzz and its
+fontconfig FreeType, so a browser built on any of them carries
+`libglib-2.0-0.dll` (with PCRE2 and graphite2) into the folder, though it
+uses no GLib itself. The bundle the `windows` workflow
+(`.github/workflows/windows.yml`) builds and uploads is configured by the
+native file `scripts/windows-ucrt64.ini` instead:
+
+```sh
+meson setup builddir --native-file scripts/windows-ucrt64.ini -Dpdfjs=disabled
+```
+
+- HarfBuzz and FreeType from their subprojects (`force_fallback_for`),
+  both linked statically. HarfBuzz is built without GLib, GObject, ICU,
+  Cairo, graphite2 and FreeType (the browser calls none of `hb-ft`);
+  FreeType with HarfBuzz, as MSYS2 builds it, for its auto-hinter, and
+  with the system's Brotli, zlib and libpng (WOFF2, WOFF, colour bitmap
+  glyphs), but without bzip2.
+- Fonts found by nsfc in the tree (`-Dfontconfig=disabled`), with the
+  bundled DejaVu fallback, so no fontconfig configuration goes with it.
+  Text in the page's own fonts is drawn as with fontconfig, pixel for
+  pixel; where those lack a character, nsfc may fall back to another of
+  Windows' fonts than fontconfig did (seen for Devanagari, Thai, Chinese,
+  Japanese and Korean).
+- No spell checking (`-Dspellcheck=disabled`): Enchant is built on GLib.
+- Every other library the system's.
+
+The workflow checks that the bundle holds no GLib, GObject, GIO, PCRE2,
+graphite2, HarfBuzz, FreeType, fontconfig or Enchant DLL, and that it
+starts with only the Windows system folders on `PATH`.
 
 ### Windows XP (32-bit)
 

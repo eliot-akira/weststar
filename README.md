@@ -168,7 +168,10 @@ meson compile -C builddir
 On Windows, Weststar builds in an MSYS2 UCRT64 shell with the same
 commands and the binary is `builddir/src/sdl/weststar.exe`;
 [docs/building.md](docs/building.md#windows-msys2) lists the packages and
-how to bundle the DLLs it needs to run outside MSYS2.
+how to bundle the DLLs it needs to run outside MSYS2. The release bundle
+(`scripts/windows-ucrt64.ini`) builds HarfBuzz and FreeType from their
+subprojects and finds fonts with nsfc, so it ships no GLib DLL; it has no
+spell checking, as Enchant is built on GLib.
 
 SDL3 3.2 or newer is the default; GTK is not needed. Distributions
 without an SDL3 package (Ubuntu 24.04, Debian 12) can build SDL3 from the
