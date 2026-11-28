@@ -4,80 +4,80 @@ Significant changes in each release:
 
 Weststar SDL Browser 1.0.0:
 ===========================
-The first Weststar release: Northstar 1.0.27 ported from GTK 4 to SDL3.
+The first Weststar release: Northstar 1.0.27 ported from GTK 4, Cairo,
+Pango and GLib to SDL and Weststar's own libraries. It runs on Linux
+and Windows, and builds for Windows XP.
 
-* The window is an SDL3 window with chrome built with Nuklear; GTK is
-  no longer used.
-* 2D drawing is moving from Cairo to Weststar's own rasterizer
-  (`src/gfx/`): the chrome, SVG, MathML and canvas 2D draw with it.
-* Canvas 2D: conic gradients draw with Cairo builds that drew them as
-  outlines; `fillRect()`, `strokeRect()`, `clearRect()` and `strokeText()`
-  no longer fill or stroke the current path; gradient and pattern fills
-  on text are placed in canvas space.
-* Builds and runs on Windows (MSYS2 UCRT64), with CI for Windows and
-  Linux.
-* fontconfig is optional: with `-Dfontconfig=disabled`, or where it is
-  not installed, the browser finds the fonts in the platform's font
-  folders itself (`src/fc/`), for platforms that have no fontconfig.
-* GIO is no longer needed, and GLib's main loop is not used: the
-  watchdog starts and watches the browser through SDL. A local file
-  without a telling name (`README`) is shown by what it contains.
-* A `pattern` attribute whose regular expression backtracks without
-  end no longer hangs the page: the match is given up on after a
-  quarter of a second.
+The port:
+* The window is an SDL window (SDL3, or SDL2 with `-Dsdl=sdl2`), with
+  chrome built with Nuklear; GTK is not used.
+* 2D drawing is Weststar's own rasterizer (`src/gfx/`), with Cairo's
+  API; Cairo is not used.
 * Text is laid out by nstext (`src/text/`), Weststar's own library on
-  HarfBuzz, FriBidi and FreeType, in place of the Pango fork; GObject is
-  no longer used.
-* GLib is no longer used: nscore (`src/core/`), Weststar's own core
-  library, takes its place. Spell checking (`-Dspellcheck`) still uses
-  the system's Enchant, which brings its own GLib.
-* Scrolling moves the page's texture with SDL's renderer; only the strip
-  that came into view, and fixed boxes, are painted and uploaded.
-* `-Dca_bundle=<file>` compiles a set of CA certificates into the
-  browser, for systems with no root certificates or with ones too old;
-  `NS_CA_BUNDLE` chooses a certificate file, or `builtin`.
-* Colour emoji are drawn at the size of the text; with fontconfig they
-  were drawn at the size of the font's bitmaps, 109 pixels tall.
-* Security: started as administrator on Windows, the browser restarts
-  itself without administrator rights with the environment it was given;
-  the restart got a fresh environment from the user's profile, and where
-  the shell is an administrator too (Windows XP, ReactOS) it restarted
-  itself again and again. Where it cannot drop the rights, the warning
-  that asks whether to run as administrator anyway can be told not to
-  ask again, which sets `allow_administrator = true` in the settings
-  file (off by default).
-* Dependencies: zlib moves to 1.4 (a buffer overflow in non-blocking
-  `gzwrite()`, CVE-2026-85091), zstd to 1.6.0 (an out-of-bounds read,
-  CVE-2026-124851) and Brotli to 1.2.1 (an out-of-bounds write,
-  CVE-2026-111497), where the browser builds them from their wraps, as
-  in the Windows XP build. WrapDB has no meson ports of these versions
-  yet: its ports of the previous ones are kept in
-  `subprojects/packagefiles`, with Brotli 1.2's new sources added, and
-  zstd's port leaves out the pre-1.0 legacy formats as upstream's
-  build now does.
-* Dependencies: HarfBuzz moves to 15.2.0 where it is built from its wrap
-  (the Windows XP build), for the overflow and use-after-free fixes since
-  13.0.1, among them a heap-buffer-overflow in `hb_font_set_variation()`,
-  a use-after-free in `hb_font_set_face()` and overflows in `stch` and
-  glyph extent scaling with malicious fonts.
-* Dependencies: lexbor moves to master `b2ca101` (still no release after
-  v3.0.1), for an integer overflow when the CSS tokenizer adds a number's
-  exponent, and fixes to Unicode normalization (a UTF-8 sequence split
-  between chunks, the tail of a decomposition after a flush, and
-  quadratic time in canonical ordering) and to IDNA's CheckHyphens.
-* Dependencies: curl moves from 8.12.1 to 8.23.0 where it is built from
-  its wrap (the Windows XP build), past the 57 curl advisories that
-  affected 8.12.1, among them a domain cookie set for a public suffix
-  (CVE-2026-82209), a trailing-dot super cookie (CVE-2026-8924), HSTS
-  responses that erased or shortened stored entries (CVE-2026-87863,
-  CVE-2026-87862), credentials leaked to an HTTP proxy
-  (CVE-2026-86414) and wrong connection reuse. curl has needed Windows
-  Vista since 8.19: `curl-winxp.patch` builds it for XP again, and
-  WrapDB's meson port of 8.12.1 is brought to 8.23 in
-  `subprojects/packagefiles/curl`, with the Mbed TLS backend.
-* Removed: WebGL, `<video>`, Media Source Extensions, camera capture,
-  Northstar's packaging, and, for now, printing and PDF export
-  (`--export=pdf:`).
+  HarfBuzz, FriBidi and FreeType; Pango and GObject are not used.
+* GLib is not used: nscore (`src/core/`), Weststar's own core library,
+  takes its place, and the platform layer (`src/plat/`) does threads,
+  the main loop, files and crypto over SDL.
+* fontconfig is optional: without it the browser finds fonts in the
+  platform's font folders itself (`src/fc/`), with DejaVu compiled in.
+* The Public Suffix List is compiled in (`src/psl.c`).
+* Scrolling moves the page's texture with SDL's renderer, and fixed
+  boxes and `transform`/`opacity` animations are layers the GPU moves.
+* Windows XP: one static 32-bit `weststar.exe`, with Mbed TLS and the CA
+  certificates compiled in (`-Dca_bundle=<file>`).
+* Releases: a tag builds zips for Windows x64 and Windows XP, a Linux
+  tarball, a source tarball and their SHA-256 sums
+  (`.github/workflows/release.yml`). The Windows bundle ships no GLib.
+
+Fixes found running on ReactOS, the open-source Windows XP clone:
+* The first window fits a small screen (800x600, 1024x768) and is
+  centred on it; it opened at 1200x820 with its chrome off the screen.
+* A standard (non-administrator) user on Windows XP or ReactOS could load
+  no page: curl's socket pair gave up where only administrators may set
+  `SO_EXCLUSIVEADDRUSE`.
+* Started as administrator on Windows, the browser restarts itself
+  without administrator rights with the environment it was given; the
+  restart got a fresh environment, and where the shell is an
+  administrator too it restarted again and again. Where it cannot drop
+  the rights, the warning can be told not to ask again
+  (`allow_administrator = true` in the settings file; off by default).
+* Error pages draw their icons with symbols DejaVu Sans has, not emoji,
+  which a system without an emoji font draws as boxes; their titles no
+  longer name the browser twice.
+* Web fonts are cached in the platform's cache folder, not in a .cache
+  folder in the user's profile on Windows.
+* Downloads and the save dialog use the Downloads folder on Windows with
+  SDL2, and My Documents\Downloads on XP.
+
+Other changes:
+* Canvas 2D: conic gradients draw; `fillRect()`, `strokeRect()`,
+  `clearRect()` and `strokeText()` no longer fill or stroke the current
+  path; gradient and pattern fills on text are placed in canvas space.
+* A `pattern` attribute whose regular expression backtracks without end
+  no longer hangs the page: the match is given up after a quarter of a
+  second.
+* Colour emoji are drawn at the size of the text.
+* `--kiosk` opens a window without any of the browser's chrome.
+
+Security updates of the libraries built from their wraps (the Windows XP
+and Windows builds):
+* curl 8.12.1 to 8.23.0, past the 57 advisories that affected 8.12.1,
+  among them a domain cookie for a public suffix (CVE-2026-82209), a
+  trailing-dot super cookie (CVE-2026-8924), an HSTS response that
+  erases the saved HSTS entries (CVE-2026-87863), an HSTS cache import
+  that drops entries (CVE-2026-87862) and host credentials leaked to an
+  HTTP proxy (CVE-2026-86414). curl has needed Vista since 8.19;
+  `curl-winxp.patch` builds it for XP again.
+* zlib 1.4 (a `gzwrite()` buffer overflow, CVE-2026-85091), zstd 1.6.0
+  (CVE-2026-124851), Brotli 1.2.1 (an out-of-bounds write,
+  CVE-2026-111497), HarfBuzz 15.2.0 (overflows and use-after-frees with
+  malicious fonts) and lexbor master b2ca101 (an integer overflow in the
+  CSS tokenizer, and Unicode normalization fixes).
+
+Not in 1.0 (see README.md, "Known limitations"): WebGL and WebGPU,
+`<video>`, Media Source Extensions and camera capture, printing and PDF
+export, tabs (each page opens in its own window), the developer tools,
+and an Amiga build.
 
 Northstar Web Browser history, up to the snapshot Weststar started from:
 

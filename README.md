@@ -77,7 +77,9 @@ Tests and checks:
 CI runs these on Linux (with SDL3 and with SDL2), on Windows, and for the
 Windows XP build.
 
-What is deliberately **not** in Weststar for now:
+## Known limitations
+
+What is deliberately **not** in Weststar 1.0:
 
 - **WebGL 1/2 and WebGPU.** `canvas.getContext("webgl")` returns `null`.
 - **`<video>`**, Media Source Extensions and camera capture. A `<video>`
@@ -85,9 +87,12 @@ What is deliberately **not** in Weststar for now:
   audio device.
 - **Printing and PDF export** (`--export=pdf:`), removed with Cairo; they
   will come back without it.
+- **Tabs.** Each page opens in a window of its own (Ctrl+N).
 - Parts of Northstar's GTK chrome not ported yet: the developer-tools
   window, address-bar suggestions and the downloads list (downloads
   report in the status bubble).
+- **An Amiga build** (AmigaOS 4, MorphOS, AROS), which the port aims at
+  but which does not exist yet.
 
 ## Size
 
@@ -96,16 +101,16 @@ included), on 28 November 2026:
 
 | Part | Where | Lines |
 |------|-------|------:|
-| Page engine: HTML, CSS, layout, painting, JavaScript bindings, network | `src/*.c`, `src/*.h` | 210,654 |
+| Page engine: HTML, CSS, layout, painting, JavaScript bindings, network | `src/*.c`, `src/*.h` | 216,806 |
 | Text layout and glyph rendering (nstext), with its Unicode tables | `src/text/` | 20,626 |
-| Platform layer over SDL: threads, event loop, files, system, crypto | `src/plat/` | 7,909 |
-| SDL shell: window, chrome, page view | `src/sdl/` | 6,514 |
+| Platform layer over SDL: threads, event loop, files, system, crypto | `src/plat/` | 7,947 |
+| SDL shell: window, chrome, page view | `src/sdl/` | 6,542 |
 | 2D rasterizer | `src/gfx/` | 5,536 |
 | Audio | `src/audio/` | 3,685 |
 | Font finder (nsfc) | `src/fc/` | 3,060 |
 | Core library (nscore), with its Unicode tables and tests | `src/core/` | 19,715 |
-| Tests and benchmark | `src/*/tests/` | 3,673 |
-| **Total** | | **281,372** |
+| Tests and benchmark | `src/*/tests/` | 2,260 |
+| **Total** | | **286,177** |
 
 Besides the C, `data/js/` holds 12,820 lines of JavaScript and CSS
 (polyfills, the PDF viewer, internal pages). The vendored libraries below
@@ -191,7 +196,9 @@ The Windows XP build uses all of them. It is one 32-bit `weststar.exe`,
 built in MSYS2's MINGW32 environment with
 `--native-file scripts/winxp-i686.ini`, with every library linked in
 statically. CI builds it and checks that it imports only what XP SP3
-has. It has not been run on XP itself yet.
+has. It has been started on ReactOS 0.4.16, the open-source clone of
+Windows XP, at 800x600, which turned up several fixes; it has not been
+run on Windows XP itself yet.
 
 [docs/building.md](docs/building.md) has the commands and every option.
 
