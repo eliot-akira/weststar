@@ -16,10 +16,10 @@ on Linux and Windows, and it builds for Windows XP. The aim is a browser
 that runs wherever SDL does, including the Amiga family (AmigaOS 4,
 MorphOS, AROS).
 
-The current version is 1.0.0. It is licensed under the GNU General Public
+The current version is 1.0.1-dev. It is licensed under the GNU General Public
 License, version 3 or later.
 
-![Weststar 1.0.0 on Windows 11, showing its start page](docs/images/weststar-windows.png)
+![Weststar 1.0.0 on Windows 11, showing its start page](docs/screenshot.png)
 
 ## Status
 
