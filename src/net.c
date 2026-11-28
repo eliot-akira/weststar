@@ -3516,103 +3516,103 @@ classify_error(const char *url, long status, const char *transport_error,
                gboolean is_file_url, gboolean *sandboxed)
 {
     static const ns_error_info NO_NETWORK = {
-        "📡",
+        "☁",
         "Can't reach the network",
         "Can't reach the network",
         "Weststar SDL Browser couldn't connect to any server. Your device may be "
         "offline, or a firewall is blocking outbound traffic."
     };
     static const ns_error_info DNS = {
-        "🔍",
+        "⊘",
         "Server address not found",
         "Server address not found",
         "Weststar SDL Browser couldn't look up the host name. The address may be "
         "mistyped, or your DNS resolver isn't responding."
     };
     static const ns_error_info REFUSED = {
-        "🚫",
+        "✖",
         "Server refused the connection",
         "Server refused the connection",
         "The host is reachable but no service is listening on that port, "
         "or it actively closed the connection."
     };
     static const ns_error_info TIMEOUT = {
-        "⌛",
+        "↻",
         "The connection timed out",
         "The connection timed out",
         "The server didn't respond within the allowed time. It may be "
         "overloaded or temporarily unreachable."
     };
     static const ns_error_info TLS = {
-        "🔒",
+        "⚠",
         "Secure connection failed",
         "Secure connection failed",
         "Weststar SDL Browser couldn't establish a trustworthy TLS connection. "
         "The certificate may be invalid, expired, or self-signed."
     };
     static const ns_error_info BAD_URL = {
-        "📝",
+        "✎",
         "That address looks malformed",
         "That address looks malformed",
         "The URL couldn't be parsed. Check for typos, missing slashes, "
         "or an unsupported scheme."
     };
     static const ns_error_info HTTP_404 = {
-        "🗺",
+        "✗",
         "Page not found",
         "Page not found",
         "The server is reachable, but it has no resource at that URL. "
         "The link may be outdated or the page may have moved."
     };
     static const ns_error_info HTTP_410 = {
-        "🪦",
+        "☠",
         "This page is gone",
         "This page is gone",
         "The server is telling us the resource has been permanently removed."
     };
     static const ns_error_info HTTP_401 = {
-        "🔐",
+        "⚑",
         "Authentication required",
         "Authentication required",
         "The server needs credentials Weststar SDL Browser doesn't have. Sign in "
         "elsewhere first, or try a different URL."
     };
     static const ns_error_info HTTP_403 = {
-        "🚪",
+        "⊘",
         "Access denied",
         "Access denied",
         "The server understood the request but refused to share this "
         "resource with us."
     };
     static const ns_error_info HTTP_429 = {
-        "🌊",
+        "⚡",
         "Too many requests",
         "Too many requests",
         "The server is throttling us. Wait a moment and try again."
     };
     static const ns_error_info HTTP_500 = {
-        "💥",
+        "⚠",
         "Server error",
         "Server error",
         "The server hit an internal error processing this request. "
         "Nothing to do on our end — try again later."
     };
     static const ns_error_info HTTP_502 = {
-        "🪢",
+        "⚙",
         "Bad gateway",
         "Bad gateway",
         "An upstream server returned an invalid response. The site's "
         "infrastructure may be misconfigured."
     };
     static const ns_error_info HTTP_503 = {
-        "🛠",
+        "⚒",
         "Service unavailable",
         "Service unavailable",
         "The server is temporarily refusing requests, usually because it "
         "is overloaded or down for maintenance."
     };
     static const ns_error_info HTTP_504 = {
-        "⏱",
+        "↻",
         "Gateway timeout",
         "Gateway timeout",
         "An upstream server didn't answer in time."
@@ -3636,20 +3636,20 @@ classify_error(const char *url, long status, const char *transport_error,
         "Something went wrong fetching this URL."
     };
     static const ns_error_info FILE_MISSING = {
-        "📄",
+        "✗",
         "File not found",
         "File not found",
         "There is nothing at that path. The file may have been moved, "
         "renamed or deleted."
     };
     static const ns_error_info FILE_DENIED = {
-        "🔒",
+        "⚠",
         "Cannot read that file",
         "Cannot read that file",
         "The file exists but this account is not allowed to read it."
     };
     static const ns_error_info FILE_SANDBOXED = {
-        "🔒",
+        "⚠",
         "Outside the browser's sandbox",
         "The sandbox keeps the browser out of this location",
         "Weststar SDL Browser reads only a few folders on this computer, "
@@ -3743,7 +3743,7 @@ ns_build_error_page(const char *url, long status, const char *transport_error)
         "<!doctype html><html><head><meta charset=\"utf-8\">"
         "<title>");
     g_string_append(out, esc_title);
-    g_string_append(out, " — Weststar SDL Browser</title>"
+    g_string_append(out, "</title>"
         "<style>"
         "body{font-family:system-ui,-apple-system,\"Segoe UI\","
         "Helvetica,Arial,sans-serif;background:#f5f5f8;color:#1b1b22;"
