@@ -21,21 +21,7 @@ License, version 3 or later.
 
 ![Weststar 1.0.0 on Windows 11, showing its start page](docs/screenshot.png)
 
-## Status
-
-The port is done in stages. Each stage is merged to `main` once CI has
-built and tested it on Linux and Windows:
-
-| Stage | What | State |
-|-------|------|-------|
-| 1 | Import Northstar without history, rebrand | done |
-| 2 | Remove WebGL, WebGPU and `<video>` | done |
-| 3 | Replace the GTK shell with an SDL shell, chrome drawn with Nuklear | done |
-| 4 | Replace Cairo with an in-tree rasterizer drawing into SDL surfaces | done: Cairo is not used at all |
-| 5 | Composite with SDL textures: scrolling, fixed boxes and `transform`/`opacity` animations moved by the GPU | done for fixed boxes and animations; `sticky` boxes, canvases and animated images are left |
-| 6 | SDL as the platform: threads, the main loop, files, fonts, crypto, SDL2, Windows XP | done, except for a run on XP itself and an Amiga-family build |
-| 6a | Replace Pango with Weststar's own text layout (nstext) | done: Pango and GObject are not used, and the Pango fork it replaced is removed |
-| 6b | Replace GLib with a small in-tree core library (nscore, `src/core/`) | done: GLib is not used, and pages come out as they did on GLib |
+## Overview
 
 See [docs/porting-to-sdl.md](docs/porting-to-sdl.md) for the plan, what
 has been removed and why, and what is left.
