@@ -124,12 +124,10 @@ ns_font_init(void)
     g_entries = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
     g_pending_by_url = g_hash_table_new_full(g_str_hash, g_str_equal,
                                              g_free, ns_font_pending_free);
-    const char *xdg = ns_getenv("XDG_CACHE_HOME");
-    char *base = xdg && *xdg
-        ? g_strdup(xdg)
-        : g_build_filename(ns_fs_home_dir(), ".cache", NULL);
-    g_cache_dir = g_build_filename(base, NS_APP_DIR_NAME, "webfonts", NULL);
-    g_free(base);
+    /* The user's cache directory as the platform layer finds it: on
+     * Windows the shell's, not a .cache folder in the user's home. */
+    g_cache_dir = g_build_filename(ns_fs_user_cache_dir(), NS_APP_DIR_NAME,
+                                   "webfonts", NULL);
     ns_fs_mkdir_p(g_cache_dir, 0700);
     ns_paint_register_font_oracle();
 }
