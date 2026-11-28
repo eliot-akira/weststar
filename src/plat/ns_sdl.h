@@ -257,6 +257,9 @@ float ns_sdl2_GetWindowDisplayScale(SDL_Window *window);
 static inline bool ns_sdl2_GetDisplayBounds(SDL_DisplayID id, SDL_Rect *r)
 { return id > 0 && SDL_GetDisplayBounds((int)id - 1, r) == 0; }
 #define SDL_GetDisplayBounds ns_sdl2_GetDisplayBounds
+static inline bool ns_sdl2_GetDisplayUsableBounds(SDL_DisplayID id, SDL_Rect *r)
+{ return id > 0 && SDL_GetDisplayUsableBounds((int)id - 1, r) == 0; }
+#define SDL_GetDisplayUsableBounds ns_sdl2_GetDisplayUsableBounds
 float ns_sdl2_GetDisplayContentScale(SDL_DisplayID id);
 #define SDL_GetDisplayContentScale ns_sdl2_GetDisplayContentScale
 

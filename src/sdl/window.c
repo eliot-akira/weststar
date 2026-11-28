@@ -1522,6 +1522,18 @@ window_new(const char *url, gboolean private_mode, gboolean chromeless_mode)
 {
     int ww = g_app.init_w > 0 ? g_app.init_w : 1200;
     int wh = g_app.init_h > 0 ? g_app.init_h : 820;
+    /* The default size fits the screen, less its taskbar and a margin
+     * for the window's frame: on an 800x600 or 1024x768 screen, as an
+     * old PC or Windows XP has, 1200x820 would put the chrome off it. */
+    SDL_Rect usable;
+    gboolean fitted = FALSE;
+    if (g_app.init_w <= 0 && g_app.init_h <= 0 &&
+        SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &usable)) {
+        int mw = usable.w - 16, mh = usable.h - 40;
+        if (mw >= 320 && ww > mw) ww = mw;
+        if (mh >= 240 && wh > mh) wh = mh;
+        fitted = ww == mw || wh == mh;
+    }
     SDL_WindowFlags wflags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
     if (chromeless_mode) wflags |= SDL_WINDOW_BORDERLESS;
     SDL_Window *win = SDL_CreateWindow(brand_versioned(), ww, wh, wflags);
@@ -1529,6 +1541,11 @@ window_new(const char *url, gboolean private_mode, gboolean chromeless_mode)
         g_printerr("weststar: cannot open a window: %s\n", SDL_GetError());
         return NULL;
     }
+    /* Fitted to the screen, the window is centred on it, so that the
+     * system's placement of a new window does not push its edge off. */
+    if (fitted)
+        SDL_SetWindowPosition(win, SDL_WINDOWPOS_CENTERED,
+                              SDL_WINDOWPOS_CENTERED);
     SDL_Renderer *ren = SDL_CreateRenderer(win, NULL);
     if (!ren) {
         g_printerr("weststar: cannot create a renderer: %s\n", SDL_GetError());
