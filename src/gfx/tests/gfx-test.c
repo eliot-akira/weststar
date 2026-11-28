@@ -374,6 +374,38 @@ test_png(void)
     gfx_surface_destroy(s);
 }
 
+/* Coordinates far outside any surface, as page script can give a canvas:
+ * held within range, they fill what the polygon covers and nothing else,
+ * where an infinite edge length once made a NaN pixel index. */
+static void
+test_huge_coords(void)
+{
+    enum { SW = 40, SH = 120 };
+    gfx_surface_t *s = gfx_image_surface_create(GFX_FORMAT_ARGB32, SW, SH);
+    gfx_t *g = gfx_create(s);
+    gfx_set_source_rgba(g, 0, 0, 0, 1);
+    gfx_move_to(g, -1e308, 0);
+    gfx_line_to(g, 1e308, 100);
+    gfx_line_to(g, 0, 100);
+    gfx_close_path(g);
+    gfx_fill(g);
+    gfx_move_to(g, -1e300, 110);
+    gfx_line_to(g, 1e300, 110);
+    gfx_line_to(g, 1e300, 1e300);
+    gfx_set_line_width(g, 3);
+    gfx_stroke(g);
+    gfx_destroy(g);
+    gfx_surface_flush(s);
+    const unsigned char *d = gfx_image_surface_get_data(s);
+    int stride = gfx_image_surface_get_stride(s);
+    uint32_t inside, outside;
+    memcpy(&inside, d + 99 * stride + 10 * 4, 4);
+    memcpy(&outside, d + 105 * stride + 10 * 4, 4);
+    check((inside >> 24) == 0xff && (outside >> 24) == 0,
+          "huge coordinates fill what they cover");
+    gfx_surface_destroy(s);
+}
+
 int
 main(void)
 {
@@ -387,6 +419,7 @@ main(void)
     test_queries();
     test_region();
     test_png();
+    test_huge_coords();
     if (failures)
         printf("%d failure(s)\n", failures);
     else

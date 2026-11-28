@@ -232,10 +232,11 @@ gfx_mul8(unsigned a, unsigned b)
     return (uint8_t)((t + (t >> 8)) >> 8);
 }
 
+/* v within lo..hi; a NaN gives lo, so it never becomes an index. */
 static inline double
 gfx_clampd(double v, double lo, double hi)
 {
-    return v < lo ? lo : v > hi ? hi : v;
+    return !(v >= lo) ? lo : v > hi ? hi : v;
 }
 
 /* r g b a premultiplied, 0..1, to a pixel. */

@@ -39,12 +39,32 @@ gfx_polygon_clear(gfx_polygon *poly)
     poly->maxx = poly->maxy = -INFINITY;
 }
 
+/* How far from the origin, in device pixels, an edge may reach. Cairo
+ * keeps coordinates in 24.8 fixed point, so they saturate near 2^23;
+ * here they are held within 2^24, where differences, slopes and their
+ * products stay finite. Unbounded, a path from -1e308 to 1e308 makes
+ * the rasterizer's x - x0 infinite and an infinity times zero NaN, and
+ * a NaN pixel index writes far outside the coverage buffer. */
+#define GFX_COORD_LIMIT 16777216.0
+
+static double
+gfx_coord_bound(double v)
+{
+    return v < -GFX_COORD_LIMIT ? -GFX_COORD_LIMIT
+         : v > GFX_COORD_LIMIT ? GFX_COORD_LIMIT : v;
+}
+
 void
 gfx_polygon_add_line(gfx_polygon *poly, double x0, double y0, double x1,
                      double y1)
 {
-    if (y0 == y1 || !isfinite(x0) || !isfinite(y0) || !isfinite(x1) ||
-        !isfinite(y1))
+    if (!isfinite(x0) || !isfinite(y0) || !isfinite(x1) || !isfinite(y1))
+        return;
+    x0 = gfx_coord_bound(x0);
+    y0 = gfx_coord_bound(y0);
+    x1 = gfx_coord_bound(x1);
+    y1 = gfx_coord_bound(y1);
+    if (y0 == y1)
         return;
     gfx_edge *e = gfx_vec_push(&poly->edges);
     if (!e)
