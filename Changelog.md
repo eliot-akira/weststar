@@ -55,6 +55,11 @@ The first Weststar release: Northstar 1.0.27 ported from GTK 4 to SDL3.
   `subprojects/packagefiles`, with Brotli 1.2's new sources added, and
   zstd's port leaves out the pre-1.0 legacy formats as upstream's
   build now does.
+* Dependencies: HarfBuzz moves to 15.2.0 where it is built from its wrap
+  (the Windows XP build), for the overflow and use-after-free fixes since
+  13.0.1, among them a heap-buffer-overflow in `hb_font_set_variation()`,
+  a use-after-free in `hb_font_set_face()` and overflows in `stch` and
+  glyph extent scaling with malicious fonts.
 * Removed: WebGL, `<video>`, Media Source Extensions, camera capture,
   Northstar's packaging, and, for now, printing and PDF export
   (`--export=pdf:`).
