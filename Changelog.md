@@ -60,6 +60,11 @@ The first Weststar release: Northstar 1.0.27 ported from GTK 4 to SDL3.
   13.0.1, among them a heap-buffer-overflow in `hb_font_set_variation()`,
   a use-after-free in `hb_font_set_face()` and overflows in `stch` and
   glyph extent scaling with malicious fonts.
+* Dependencies: lexbor moves to master `b2ca101` (still no release after
+  v3.0.1), for an integer overflow when the CSS tokenizer adds a number's
+  exponent, and fixes to Unicode normalization (a UTF-8 sequence split
+  between chunks, the tail of a decomposition after a flush, and
+  quadratic time in canonical ordering) and to IDNA's CheckHyphens.
 * Removed: WebGL, `<video>`, Media Source Extensions, camera capture,
   Northstar's packaging, and, for now, printing and PDF export
   (`--export=pdf:`).
