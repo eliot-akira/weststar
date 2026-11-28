@@ -1,0 +1,20 @@
+--- a/lib/socketpair.c
++++ b/lib/socketpair.c
+@@ -182,10 +182,14 @@
+   (void)reuse;
+ #ifdef SO_EXCLUSIVEADDRUSE
+   {
++    /* Best effort: on Windows XP and ReactOS only administrators may set
++       SO_EXCLUSIVEADDRUSE, and failing here left a standard user without
++       the threaded resolver's socket pair, so that no host resolved. The
++       listener is bound to 127.0.0.1 on a port the system picks, and the
++       pair is checked once connected, so it goes on without. */
+     int exclusive = 1;
+-    if(setsockopt(listener, SOL_SOCKET, SO_EXCLUSIVEADDRUSE,
+-                  (char *)&exclusive, (curl_socklen_t)sizeof(exclusive)) == -1)
+-      goto error;
++    (void)setsockopt(listener, SOL_SOCKET, SO_EXCLUSIVEADDRUSE,
++                     (char *)&exclusive, (curl_socklen_t)sizeof(exclusive));
+   }
+ #endif
+ #else

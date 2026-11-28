@@ -11,14 +11,16 @@
 # curl needs Windows Vista since 8.19; curl-winxp.patch builds it for XP
 # again (_WIN32_WINNT 0x0501), with XP's critical sections, a condition
 # variable made of a semaphore, RtlGenRandom and gmtime, and without
-# if_nametoindex.
+# if_nametoindex. curl-socketpair-exclusiveaddruse.patch (every Windows
+# build) lets the socket pair go on without SO_EXCLUSIVEADDRUSE, which only
+# administrators may set on XP and ReactOS.
 directory = curl-8.23.0
 source_url = https://curl.se/download/curl-8.23.0.tar.xz
 source_fallback_url = https://github.com/curl/curl/releases/download/curl-8_23_0/curl-8.23.0.tar.xz
 source_filename = curl-8.23.0.tar.xz
 source_hash = 8dadd7d2536a314f982ad05a651b713f426bf7d02cc2c76cffb9796f2218e6c5
 patch_directory = curl
-diff_files = curl-winxp.patch
+diff_files = curl-winxp.patch, curl-socketpair-exclusiveaddruse.patch
 
 [provide]
 dependency_names = libcurl
