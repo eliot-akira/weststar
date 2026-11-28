@@ -104,6 +104,10 @@ native file `scripts/windows-ucrt64.ini` instead:
 meson setup builddir --native-file scripts/windows-ucrt64.ini -Dpdfjs=disabled
 ```
 
+HarfBuzz is C++, so with Clang (as the workflow builds) set `CXX=clang++`
+beside `CC=clang`; with link-time optimisation, GCC's C++ objects would
+not link with Clang's.
+
 - HarfBuzz and FreeType from their subprojects (`force_fallback_for`),
   both linked statically. HarfBuzz is built without GLib, GObject, ICU,
   Cairo, graphite2 and FreeType (the browser calls none of `hb-ft`);

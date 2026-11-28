@@ -132,6 +132,10 @@ jobs:
         run: |
           export CC="ccache clang"
           export CC_LD=lld
+          # HarfBuzz is C++: clang's too, or its objects would be GCC's
+          # LTO bytecode, which LLD cannot read.
+          export CXX="ccache clang++"
+          export CXX_LD=lld
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             meson setup builddir --werror --native-file scripts/windows-ucrt64.ini -Db_lto=false -Dpdfjs=disabled
           else
