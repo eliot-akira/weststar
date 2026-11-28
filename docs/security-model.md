@@ -45,8 +45,11 @@ not sandboxed. `--no-watchdog` or `NS_NO_WATCHDOG` disables it.
   (`harden_allocator`, `NS_NO_HARDEN_ALLOC`).
 - **Privileges** (`src/security.c`): Linux and macOS refuse to run as
   root (exit status 77). Windows relaunches an elevated instance with the
-  shell's medium-integrity token, or asks before running elevated.
-  `NS_ALLOW_ROOT=1` overrides both.
+  shell's medium-integrity token, or, where it cannot (no UAC, as on
+  Windows XP and ReactOS), asks before running elevated. The user can
+  answer not to be asked again, which sets `allow_administrator = true`
+  in the settings file; it is off by default. `NS_ALLOW_ROOT=1`
+  overrides both.
 
 ### Linux
 

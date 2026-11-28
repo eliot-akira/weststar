@@ -16,6 +16,7 @@
 #include "plat/ns_env.h"
 #include "plat/ns_fs.h"
 #include "brand.h"
+#include "config.h"
 
 #include <stddef.h>
 #include <stdlib.h>
@@ -419,10 +420,21 @@ ns_security_refuse_root(void)
                   "NS_ALLOW_ROOT is set");
         return TRUE;
     }
+    /* Set below once the user agreed, so the browser the watchdog starts
+     * from this process does not ask again. */
+    if (ns_env_flag("NS_ADMIN_AGREED")) return TRUE;
     if (!ns_env_flag("NS_DEELEVATED") && ns_win_relaunch_deelevated()) {
         g_warning("weststar: dropped Administrator rights by relaunching "
                   "as the current desktop user");
         return FALSE;
+    }
+
+    ns_config_init();
+    if (ns_config_get()->allow_administrator) {
+        g_warning("weststar: running as Administrator because the "
+                  "allow_administrator setting is on");
+        ns_setenv("NS_ADMIN_AGREED", "1", true);
+        return TRUE;
     }
 
     const char *msg =
@@ -446,19 +458,47 @@ ns_security_refuse_root(void)
         "\n"
         "Do you want to run as administrator anyway?\n"
         "  -  No (recommended): quit, then reopen Weststar SDL Browser normally.\n"
-        "  -  Yes: run as administrator this once, at your own risk.";
+        "  -  Yes: run as administrator, at your own risk.";
     fprintf(stderr, "weststar: %s\n", msg);
 
     int choice = MessageBoxA(NULL, msg,
         "Weststar SDL Browser - running as administrator",
         MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2 |
         MB_SETFOREGROUND | MB_TOPMOST);
-    if (choice == IDYES) {
+    if (choice != IDYES) return FALSE;
+
+    const char *again =
+        "Warn you again the next time Weststar SDL Browser starts as "
+        "administrator?\n"
+        "\n"
+        "  -  Yes (recommended): show this warning every time.\n"
+        "  -  No: do not ask again. Weststar SDL Browser will run as "
+        "administrator without a warning from now on. To get the warning "
+        "back, set allow_administrator = false in its settings file.";
+    choice = MessageBoxA(NULL, again,
+        "Weststar SDL Browser - running as administrator",
+        MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON1 |
+        MB_SETFOREGROUND | MB_TOPMOST);
+    if (choice == IDNO) {
+        GError *err = NULL;
+        ns_config_lock();
+        ns_config_mut()->allow_administrator = TRUE;
+        gboolean saved = ns_config_save(&err);
+        ns_config_unlock();
+        if (saved) {
+            g_warning("weststar: running as Administrator; will not ask "
+                      "again (allow_administrator = true)");
+        } else {
+            g_warning("weststar: could not save allow_administrator: %s",
+                      err ? err->message : "unknown error");
+            g_clear_error(&err);
+        }
+    } else {
         g_warning("weststar: running as Administrator at the user's "
                   "request");
-        return TRUE;
     }
-    return FALSE;
+    ns_setenv("NS_ADMIN_AGREED", "1", true);
+    return TRUE;
 #else
     return TRUE;
 #endif

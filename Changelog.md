@@ -38,6 +38,14 @@ The first Weststar release: Northstar 1.0.27 ported from GTK 4 to SDL3.
   `NS_CA_BUNDLE` chooses a certificate file, or `builtin`.
 * Colour emoji are drawn at the size of the text; with fontconfig they
   were drawn at the size of the font's bitmaps, 109 pixels tall.
+* Security: started as administrator on Windows, the browser restarts
+  itself without administrator rights with the environment it was given;
+  the restart got a fresh environment from the user's profile, and where
+  the shell is an administrator too (Windows XP, ReactOS) it restarted
+  itself again and again. Where it cannot drop the rights, the warning
+  that asks whether to run as administrator anyway can be told not to
+  ask again, which sets `allow_administrator = true` in the settings
+  file (off by default).
 * Removed: WebGL, `<video>`, Media Source Extensions, camera capture,
   Northstar's packaging, and, for now, printing and PDF export
   (`--export=pdf:`).
