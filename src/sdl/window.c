@@ -496,7 +496,13 @@ show_save_dialog(NsWindow *w, gboolean image)
 {
     char *name = image ? ns_page_view_save_image_name(w->view)
                        : ns_page_view_save_page_name(w->view);
-    char *initial = g_build_filename(ns_security_downloads_dir(), name, NULL);
+    /* The dialog opens in the Downloads folder, made first if need be,
+     * as a download would make it; one that is missing would leave the
+     * dialog wherever the system puts it. */
+    const char *downloads = ns_security_downloads_dir();
+    if (downloads)
+        ns_fs_mkdir_p(downloads, 0700);
+    char *initial = g_build_filename(downloads, name, NULL);
     SaveChoice *c = g_new0(SaveChoice, 1);
     c->window = w;
     c->image = image;

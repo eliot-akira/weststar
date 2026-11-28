@@ -154,6 +154,34 @@ ns_fs_shell_folder(int csidl)
         return NULL;
     return ns_fs_utf8(w);
 }
+
+/* The Downloads known folder (Vista and later, looked up at run time so
+ * the program still starts on XP), else My Documents\Downloads. */
+static char *
+ns_fs_windows_download_dir(void)
+{
+    typedef HRESULT (WINAPI *known_folder_fn)(const GUID *, DWORD, HANDLE,
+                                              wchar_t **);
+    static const GUID folderid_downloads = {
+        0x374de290, 0x123f, 0x4565,
+        { 0x91, 0x64, 0x39, 0xc4, 0x92, 0x5e, 0x46, 0x7b } };
+    HMODULE shell = GetModuleHandleW(L"shell32.dll");
+    known_folder_fn known = shell
+        ? (known_folder_fn)(void *)GetProcAddress(shell, "SHGetKnownFolderPath")
+        : NULL;
+    wchar_t *w = NULL;
+    if (known && known(&folderid_downloads, 0, NULL, &w) == S_OK && w) {
+        char *dir = w[0] ? ns_fs_utf8(w) : NULL;
+        CoTaskMemFree(w);
+        if (dir) return dir;
+    } else if (w) {
+        CoTaskMemFree(w);
+    }
+    char *docs = ns_fs_shell_folder(CSIDL_PERSONAL);
+    char *dir = docs ? ns_fs_join(docs, "Downloads") : NULL;
+    SDL_free(docs);
+    return dir;
+}
 #endif
 
 static void
@@ -581,6 +609,13 @@ ns_fs_user_download_dir(void)
         (void)ns_fs_xdg_download_dir;
         const char *folder = SDL_GetUserFolder(SDL_FOLDER_DOWNLOADS);
         dir = folder && *folder ? SDL_strdup(folder) : NULL;
+#  ifdef NS_FS_WINDOWS
+        /* SDL2 does not know the folder, and Windows XP has none: there
+         * downloads go in My Documents\Downloads, as browsers of its day
+         * kept them, rather than in a Downloads folder in the profile. */
+        if (!dir)
+            dir = ns_fs_windows_download_dir();
+#  endif
 #endif
         /* Without a separator at the end, unless it is all there is. */
         size_t len = dir ? strlen(dir) : 0;

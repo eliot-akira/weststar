@@ -287,6 +287,7 @@ if host_system == 'windows'
   northstar_deps += [
     cc.find_library('advapi32'),
     cc.find_library('shell32'),
+    cc.find_library('ole32'),
     cc.find_library('user32'),
     cc.find_library('comdlg32'),
   ]
