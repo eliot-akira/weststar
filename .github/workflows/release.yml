@@ -1,0 +1,231 @@
+name: release
+
+# Pushing a tag vX.Y.Z builds the release archives and makes a draft GitHub
+# release of them, for the maintainer to review and publish by hand (see
+# "Releasing" in docs/building.md). Run by hand (workflow_dispatch), it is
+# a dry run by default: everything is built and uploaded as workflow
+# artifacts, and no release is made.
+#
+# The binaries are built by the windows and linux workflows themselves,
+# called with the version to package, so a release is built and tested
+# exactly as CI builds and tests main:
+#   weststar-<version>-windows-x64.zip       windows.yml, build (UCRT64)
+#   weststar-<version>-windows-xp-i686.zip   windows.yml, winxp
+#   weststar-<version>-linux-x86_64.tar.gz   linux.yml, portable
+#   weststar-<version>-source.tar.xz         meson dist, below
+#   SHA256SUMS
+
+on:
+  push:
+    tags: ['v*']  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run: build and upload the archives as artifacts, make no release'
+        type: boolean
+        default: true
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-26.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.version.outputs.publish }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The version is meson.build's; a tag must name that same version.
+      # A release (no dry run) is made only from a tag.
+      - name: Version from meson.build
+        id: version
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          version=$(sed -n "/^project(/,/^)/s/^ *version: *'\([^']*\)'.*/\1/p" meson.build)
+          if [ -z "$version" ]; then
+            echo "::error::no version: in meson.build's project()"
+            exit 1
+          fi
+          publish=false
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            if [ "${GITHUB_REF_NAME#v}" != "$version" ]; then
+              echo "::error::tag $GITHUB_REF_NAME does not match meson.build's version $version"
+              exit 1
+            fi
+            if [ "$GITHUB_EVENT_NAME" = push ] || [ "$DRY_RUN" = false ]; then
+              publish=true
+            fi
+          elif [ "$DRY_RUN" = false ]; then
+            echo "::error::a release is made only from a tag v$version; run it on the tag, or as a dry run"
+            exit 1
+          fi
+          echo "Version $version, release: $publish"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
+  windows:
+    name: Windows
+    needs: version
+    uses: ./.github/workflows/windows.yml
+    with:
+      release_version: ${{ needs.version.outputs.version }}
+
+  linux:
+    name: Linux
+    needs: version
+    uses: ./.github/workflows/linux.yml
+    with:
+      release_version: ${{ needs.version.outputs.version }}
+
+  # The source tarball, from meson dist, with the subprojects a default
+  # build fetches (lexbor, quickjs-ng, WAMR, Wuffs, PDF.js) included, so
+  # that it builds offline against the system's libraries. The fallbacks
+  # only some builds use (WrapDB's, SDL2, Mbed TLS, DejaVu) are not in it.
+  source:
+    name: Source tarball
+    needs: version
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config meson ninja-build git \
+            libsdl3-dev libcurl4-openssl-dev libssl-dev \
+            libharfbuzz-dev libfribidi-dev libfontconfig-dev \
+            libfreetype-dev libsqlite3-dev libseccomp-dev zlib1g-dev
+
+      - name: meson dist
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -o pipefail
+          meson setup builddir
+          meson dist -C builddir --no-tests --include-subprojects --formats xztar
+          mv "builddir/meson-dist/weststar-$VERSION.tar.xz" "weststar-$VERSION-source.tar.xz"
+          tar tJf "weststar-$VERSION-source.tar.xz" | awk -F/ 'NF > 2 && $2 == "subprojects" {print $3}' | sort -u
+
+      - name: Upload the source tarball
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-source
+          path: weststar-*-source.tar.xz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  # All the archives in one artifact, with their checksums and the release
+  # notes: what a dry run leaves to look at, and what the release attaches.
+  collect:
+    name: Checksums and release notes
+    needs: [version, windows, linux, source]
+    runs-on: ubuntu-26.04
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the archives
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+
+      - name: SHA256SUMS
+        working-directory: dist
+        run: |
+          for f in windows-x64.zip windows-xp-i686.zip linux-x86_64.tar.gz source.tar.xz; do
+            test -f "weststar-$VERSION-$f"
+          done
+          sha256sum weststar-* > SHA256SUMS
+          cat SHA256SUMS
+          ls -l
+
+      # The section of the changelog for this version, else a short text.
+      # A section is headed "<name> <version>:" over a line of "=", and
+      # ends at the next such heading or at a line of its own that ends in
+      # ":" (as "Northstar Web Browser history, ...:" does).
+      - name: Release notes
+        run: |
+          changelog=$(ls CHANGELOG.md Changelog.md 2>/dev/null | head -n 1 || true)
+          if [ -n "$changelog" ]; then
+            awk -v v="$VERSION" '
+              { line[NR] = $0 }
+              END {
+                for (i = 1; i < NR; i++) {
+                  t = line[i]; sub(/:[ \t]*$/, "", t); n = split(t, w, " ")
+                  if (n && w[n] == v && line[i + 1] ~ /^=+[ \t]*$/) { start = i + 2; break }
+                }
+                if (!start) exit
+                for (j = start; j <= NR; j++) {
+                  if (j < NR && line[j + 1] ~ /^=+[ \t]*$/) break
+                  if (line[j] ~ /^[A-Za-z0-9].*:[ \t]*$/) break
+                  body[++m] = line[j]
+                }
+                while (m && body[m] ~ /^[ \t]*$/) m--
+                for (k = 1; k <= m; k++) if (seen || body[k] !~ /^[ \t]*$/) { seen = 1; print body[k] }
+              }' "$changelog" > release-notes.md
+          fi
+          if [ ! -s release-notes.md ]; then
+            printf 'Weststar SDL Browser %s.\n\nSee SHA256SUMS for the checksums of the files below.\n' \
+              "$VERSION" > release-notes.md
+          fi
+          cat release-notes.md
+
+      - name: Upload the release files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: weststar-${{ needs.version.outputs.version }}-release
+          path: |
+            dist/
+            release-notes.md
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  # Only on a tag: a draft release, which the maintainer reviews and
+  # publishes by hand. The only job that may write to the repository.
+  publish:
+    name: Draft release
+    needs: [version, collect]
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - name: Download the release files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: weststar-${{ needs.version.outputs.version }}-release
+
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --draft --verify-tag --title "Weststar $VERSION" \
+            --notes-file release-notes.md dist/*

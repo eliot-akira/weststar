@@ -14,9 +14,18 @@ on:
       - 'docs/**'
       - 'LICENSE'
   workflow_dispatch:
+  # release.yml runs this workflow too, with the version to package: the
+  # same builds and tests, and the release archives made from them.
+  workflow_call:
+    inputs:
+      release_version:
+        description: 'Version to package as release archives (empty: none)'
+        type: string
+        default: ''
 
 concurrency:
-  group: windows-${{ github.ref }}
+  # A release's run must not cancel, or be cancelled by, CI on the same ref.
+  group: windows-${{ github.ref }}${{ inputs.release_version && '-release' || '' }}
   cancel-in-progress: true
 
 permissions:
@@ -265,6 +274,23 @@ jobs:
           # The browser must not link Cairo.
           ! ls bundle | grep -i -E 'cairo|pixman'
 
+      # For release.yml: the bundle, with the translations, the bundled
+      # Safe Browsing list and the CA certificates where the browser looks
+      # for them beside the executable, and the licences.
+      - name: Release archive
+        if: inputs.release_version != ''
+        env:
+          VERSION: ${{ inputs.release_version }}
+        run: |
+          name="weststar-$VERSION-windows-x64"
+          cp -r bundle "$name"
+          mkdir -p "$name/share/weststar" "$name/etc/ssl/certs"
+          cp -r data/i18n data/safebrowsing.list "$name/share/weststar/"
+          cp /ucrt64/etc/ssl/certs/ca-bundle.crt "$name/etc/ssl/certs/"
+          cp LICENSE THIRD-PARTY-LICENSES.md README.md "$name/"
+          "/c/Program Files/7-Zip/7z.exe" a -tzip -mx=9 "$name.zip" "$name" > /dev/null
+          "/c/Program Files/7-Zip/7z.exe" l "$name.zip" | tail -n 3
+
       # Run as an installed copy runs, with only the Windows system folders
       # on PATH, to catch a DLL the bundle left out.
       - name: Bundle starts without MSYS2 on PATH
@@ -287,6 +313,16 @@ jobs:
           path: bundle
           if-no-files-found: error
           retention-days: 14
+
+      - name: Upload the release archive
+        if: inputs.release_version != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-windows-x64
+          path: weststar-*-windows-x64.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
 
       - name: Save ccache
         if: always() && steps.ccache-restore.outputs.cache-hit != 'true'
@@ -426,6 +462,21 @@ jobs:
           cp builddir-xp/src/sdl/weststar.exe LICENSE THIRD-PARTY-LICENSES.md bundle/
           objdump -p bundle/weststar.exe | grep 'DLL Name'
 
+      # For release.yml: the bundle, with the translations and the bundled
+      # Safe Browsing list (the CA certificates are compiled in).
+      - name: Release archive
+        if: inputs.release_version != ''
+        env:
+          VERSION: ${{ inputs.release_version }}
+        run: |
+          name="weststar-$VERSION-windows-xp-i686"
+          cp -r bundle "$name"
+          mkdir -p "$name/share/weststar"
+          cp -r data/i18n data/safebrowsing.list "$name/share/weststar/"
+          cp README.md "$name/"
+          "/c/Program Files/7-Zip/7z.exe" a -tzip -mx=9 "$name.zip" "$name" > /dev/null
+          "/c/Program Files/7-Zip/7z.exe" l "$name.zip" | tail -n 3
+
       - name: Bundle starts without MSYS2 on PATH
         shell: pwsh
         run: |
@@ -446,3 +497,13 @@ jobs:
           path: bundle
           if-no-files-found: error
           retention-days: 14
+
+      - name: Upload the release archive
+        if: inputs.release_version != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-windows-xp-i686
+          path: weststar-*-windows-xp-i686.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

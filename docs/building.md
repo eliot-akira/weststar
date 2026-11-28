@@ -536,6 +536,37 @@ canvas checks that each print PASS or FAIL, which CI renders with
 | `gen-architecture.py`, `gen-badge.sh`, `gen-windows-icon.py` | Regenerate the architecture diagram, the badge and the Windows icon. |
 | `embed-text.py`, `verify-polyfills.js` | Build helpers: embed a file as a C array where the compiler lacks C23 `#embed` (before GCC 15 and Clang 19; newer compilers read the files directly through `src/embedded/embed.h.in`), and the polyfill smoke test meson runs under `qjs`. |
 
+## Releasing
+
+Releases are built by the `release` workflow
+(`.github/workflows/release.yml`). It runs the `windows` and `linux`
+workflows with the version to package, so the release binaries are built
+and tested as CI builds and tests main, and makes:
+
+| File | From |
+|------|------|
+| `weststar-<version>-windows-x64.zip` | the UCRT64 build, its DLLs, `etc/fonts`, the CA certificates, `share/weststar` (translations, Safe Browsing list) |
+| `weststar-<version>-windows-xp-i686.zip` | the Windows XP build (`scripts/winxp-i686.ini`), with `share/weststar` |
+| `weststar-<version>-linux-x86_64.tar.gz` | the portable profile (Mbed TLS, nsfc, certificates and DejaVu compiled in), installed under one folder; `README-linux.txt` lists the system libraries it needs |
+| `weststar-<version>-source.tar.xz` | `meson dist --include-subprojects`: the sources with the subprojects a default build fetches, to build offline against the system's libraries |
+| `SHA256SUMS` | the checksums of the four |
+
+Each archive also holds `LICENSE`, `THIRD-PARTY-LICENSES.md` and
+`README.md`. To cut a release:
+
+1. Set the new version in `meson.build` (`version:` in `project()`).
+2. Add a section for it at the top of `Changelog.md`, headed
+   `Weststar SDL Browser X.Y.Z:` over a line of `=`; it becomes the
+   release notes.
+3. Optionally, try it first: run the workflow by hand as a dry run
+   (`gh workflow run release.yml --ref main`), which builds everything and
+   leaves the files as the run's `weststar-X.Y.Z-release` artifact.
+4. Commit, then tag and push the tag:
+   `git tag -a vX.Y.Z -m "Weststar X.Y.Z" && git push origin vX.Y.Z`.
+   The workflow fails if the tag is not `v` and `meson.build`'s version.
+5. When the run is done, review the draft release "Weststar X.Y.Z" it
+   made on GitHub (files, notes), and publish it.
+
 ## Definition of done
 
 A change is complete when it (1) compiles cleanly with no new warnings

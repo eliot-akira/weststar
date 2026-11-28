@@ -14,9 +14,19 @@ on:
       - 'docs/**'
       - 'LICENSE'
   workflow_dispatch:
+  # release.yml runs this workflow too, with the version to package: the
+  # same builds and tests, and the release archive made from the portable
+  # profile.
+  workflow_call:
+    inputs:
+      release_version:
+        description: 'Version to package as a release archive (empty: none)'
+        type: string
+        default: ''
 
 concurrency:
-  group: linux-${{ github.ref }}
+  # A release's run must not cancel, or be cancelled by, CI on the same ref.
+  group: linux-${{ github.ref }}${{ inputs.release_version && '-release' || '' }}
   cancel-in-progress: true
 
 permissions:
@@ -399,4 +409,62 @@ jobs:
           grep -q '^PASS' webcrypto.txt
           ! grep -q '^FAIL' webcrypto.txt
           grep -q '^END' webcrypto.txt
+
+      # For release.yml: the portable build, installed under one folder that
+      # runs where it is unpacked (the browser finds share/weststar beside
+      # bin/), with the licences and a note of the system libraries it needs.
+      - name: Release archive
+        if: inputs.release_version != ''
+        env:
+          VERSION: ${{ inputs.release_version }}
+        run: |
+          set -o pipefail
+          name="weststar-$VERSION-linux-x86_64"
+          DESTDIR="$PWD/stage" meson install -C builddir --skip-subprojects --quiet
+          prefix=$(meson introspect builddir --buildoptions | jq -r '.[] | select(.name == "prefix") | .value')
+          mv "stage$prefix" "$name"
+          cp LICENSE THIRD-PARTY-LICENSES.md README.md "$name/"
+          exe="$name/bin/weststar"
+          libs=$(objdump -p "$exe" | awk '$1 == "NEEDED" {print $2}' | sort)
+          # The packages of the libraries it links itself (ldd lists their
+          # own dependencies too, which the packages bring along).
+          pkgs=$(for lib in $libs; do
+                   so=$(ldd "$exe" | awk -v l="$lib" '$1 == l && $3 ~ /^\// {print $3}')
+                   [ -n "$so" ] || continue
+                   dpkg -S "$(readlink -f "$so")" 2>/dev/null || dpkg -S "$so" 2>/dev/null
+                 done | cut -d: -f1 | sort -u | tr '\n' ' ')
+          glibc=$(objdump -T "$exe" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -n 1)
+          {
+            echo "Weststar $VERSION for Linux x86-64"
+            echo
+            echo "Run it where it is unpacked: ./bin/weststar"
+            echo "Or copy bin/ and share/ into /usr/local or ~/.local."
+            echo
+            echo "This is the portable build: Mbed TLS, the CA certificates and the"
+            echo "DejaVu fallback fonts are compiled in, and fonts are found without"
+            echo "fontconfig. Built on Ubuntu 26.04, it needs glibc ${glibc#GLIBC_} or"
+            echo "newer, SDL 3.2 or newer, and these shared libraries:"
+            echo
+            for lib in $libs; do echo "  $lib"; done
+            echo
+            echo "On Debian and Ubuntu they come with: $pkgs"
+          } > "$name/README-linux.txt"
+          cat "$name/README-linux.txt"
+          tar --owner=0 --group=0 --numeric-owner --sort=name -cf - "$name" | gzip -9n > "$name.tar.gz"
+          tar tzvf "$name.tar.gz"
+          # Unpacked elsewhere, it starts and finds its data.
+          mkdir unpacked
+          tar xzf "$name.tar.gz" -C unpacked
+          ./unpacked/"$name"/bin/weststar --headless --dump=text about:start > unpacked.txt
+          grep -q 'Search duckduckgo.com' unpacked.txt
+
+      - name: Upload the release archive
+        if: inputs.release_version != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-linux-x86_64
+          path: weststar-*-linux-x86_64.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
 

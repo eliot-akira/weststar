@@ -779,7 +779,7 @@ scale when a `scale()` animation enlarges it.
 | Media Source Extensions (`mse.c`, `mp4.c`, `webm.c`, `progressive.c`, `js_mse.c`) and its AAC/Opus decoders (`audiodec.c`, `src/audio/aac.c`) | removed: `MediaSource` and `SourceBuffer` are undefined |
 | Camera capture (V4L2 enumeration in `camera.c`) | removed: `getUserMedia({video})` rejects with `NotFoundError` and `enumerateDevices()` lists nothing; the per-site permission in `camera.c` stays for the (silent) microphone track |
 | The `video_layers` of `ns_page_frame`, `ns_page_session_set_video_layers` and the video compositing in the view | removed |
-| Packaging (Debian, RPM, Arch, MSIX, npm, AppImage) and release CI | removed; to be redone for Weststar |
+| Packaging (Debian, RPM, Arch, MSIX, npm, AppImage) and release CI | packages removed, to be redone for Weststar; release CI redone as `.github/workflows/release.yml` (Windows and Windows XP zips, a portable Linux tarball, the source tarball; see "Releasing" in building.md) |
 
 ## Names
 
