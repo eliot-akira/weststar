@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1468" width="1200" height="1468" font-family="DejaVu Sans, Verdana, sans-serif">
-<title>Northstar Web Browser architecture</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1430" width="1200" height="1430" font-family="DejaVu Sans, Verdana, sans-serif">
+<title>Weststar SDL Browser architecture</title>
 <defs>
 <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#445"/></marker>
 <style>
@@ -12,11 +12,11 @@
 .g-thr{fill:#f5f1fb;stroke:#7a5bb5;stroke-width:1.4}
 .g-store{fill:#f1f7ee;stroke:#4f8a3a;stroke-width:1.4}
 .g-sec{fill:#fcf0f0;stroke:#c24a4a;stroke-width:1.4}
+.g-base{fill:#eef6f7;stroke:#2a8a95;stroke-width:1.4}
 .g-ext{fill:#f2f2f2;stroke:#777;stroke-width:1.4}
-.g-media{fill:#eef7f8;stroke:#2a8c9a;stroke-width:1.4}
 .mod{fill:#fff;stroke:#b9b9b9;stroke-width:1}
 .bar{stroke:none}
-.a-shell{fill:#3a78c2}.a-engine{fill:#2e9a61}.a-js{fill:#d39a1c}.a-thr{fill:#7a5bb5}.a-store{fill:#4f8a3a}.a-sec{fill:#c24a4a}.a-ext{fill:#777}.a-media{fill:#2a8c9a}
+.a-shell{fill:#3a78c2}.a-engine{fill:#2e9a61}.a-js{fill:#d39a1c}.a-thr{fill:#7a5bb5}.a-store{fill:#4f8a3a}.a-sec{fill:#c24a4a}.a-base{fill:#2a8a95}.a-ext{fill:#777}
 .chip{fill:#fff;stroke:#999;stroke-width:1}
 .title{font-size:26px;font-weight:bold;fill:#222}
 .sub{font-size:13px;fill:#555}
@@ -30,9 +30,9 @@
 .arrd{stroke:#445;stroke-width:1.5;fill:none;stroke-dasharray:6 4}
 </style>
 </defs>
-<rect class="bg" x="0" y="0" width="1200" height="1468" rx="0"/>
-<text class="title" x="600.0" y="40" text-anchor="middle">Northstar Web Browser — software architecture</text>
-<text class="sub" x="600.0" y="62" text-anchor="middle">Hand-written HTML/CSS/JS engine in C · GTK 4 shell · libcurl · one process · no Gecko, WebKit or Blink</text>
+<rect class="bg" x="0" y="0" width="1200" height="1430" rx="0"/>
+<text class="title" x="600.0" y="40" text-anchor="middle">Weststar SDL Browser — software architecture</text>
+<text class="sub" x="600.0" y="62" text-anchor="middle">Hand-written HTML/CSS/JS engine in C · SDL3 or SDL2 shell · own rasterizer, text layout and core library · one process</text>
 <rect class="g-ext dash" x="20" y="84" width="360" height="92" rx="12"/>
 <text class="gtitle" x="36" y="110" text-anchor="start">Watchdog supervisor — GUI launches only</text>
 <rect class="mod" x="36" y="118" width="328" height="48" rx="8"/>
@@ -44,43 +44,43 @@
 <rect class="mod" x="836" y="118" width="328" height="48" rx="8"/>
 <rect class="bar a-ext" x="836" y="118" width="5" height="48" rx="2"/>
 <text class="file" x="850" y="138" text-anchor="start">headless.c</text>
-<text class="desc" x="850" y="155" text-anchor="start">--dump= · --eval= · --act= · --wpt · --inspect=</text>
-<text class="ptitle" x="600" y="112" text-anchor="middle">one executable: northstar</text>
+<text class="desc" x="850" y="155" text-anchor="start">--dump= · --eval= · --act= · --wpt</text>
+<text class="ptitle" x="600" y="112" text-anchor="middle">one executable: weststar</text>
 <text class="lbl" x="600" y="132" text-anchor="middle">GUI, supervisor and headless modes</text>
 <text class="lbl" x="600" y="148" text-anchor="middle">are chosen by command-line flags</text>
 <line class="arr" x1="200" y1="176" x2="200" y2="200" marker-end="url(#ah)"/>
 <text class="lbl" x="210" y="194" text-anchor="start">runs the browser as --watchdog-child</text>
-<rect class="proc dash" x="14" y="204" width="1172" height="1004" rx="14"/>
-<text class="ptitle" x="30" y="226" text-anchor="start">Browser process — GTK shell + page engine in one address space</text>
+<rect class="proc dash" x="14" y="204" width="1172" height="896" rx="14"/>
+<text class="ptitle" x="30" y="226" text-anchor="start">Browser process — SDL shell + page engine in one address space</text>
 <rect class="g-shell" x="30" y="236" width="1140" height="100" rx="12"/>
-<text class="gtitle" x="46" y="262" text-anchor="start">GTK main thread  (src/gtk/)</text>
-<rect class="mod" x="46" y="270" width="330" height="56" rx="8"/>
+<text class="gtitle" x="46" y="262" text-anchor="start">Main thread — SDL window, events and chrome  (src/sdl/)</text>
+<rect class="mod" x="46" y="270" width="300" height="56" rx="8"/>
 <rect class="bar a-shell" x="46" y="270" width="5" height="56" rx="2"/>
-<text class="file" x="60" y="290" text-anchor="start">appmain.c</text>
-<text class="desc" x="60" y="307" text-anchor="start">flags · refuse root · i18n · config</text>
-<text class="desc" x="60" y="322" text-anchor="start">watchdog decision · sandbox → shell or headless</text>
-<rect class="mod" x="392" y="270" width="380" height="56" rx="8"/>
-<rect class="bar a-shell" x="392" y="270" width="5" height="56" rx="2"/>
-<text class="file" x="406" y="290" text-anchor="start">procwindow.c</text>
-<text class="desc" x="406" y="307" text-anchor="start">window chrome: omnibox · menus · bookmarks</text>
-<text class="desc" x="406" y="322" text-anchor="start">history · downloads · print · settings · zoom</text>
-<rect class="mod" x="788" y="270" width="366" height="56" rx="8"/>
-<rect class="bar a-shell" x="788" y="270" width="5" height="56" rx="2"/>
-<text class="file" x="802" y="290" text-anchor="start">procview.c</text>
-<text class="desc" x="802" y="307" text-anchor="start">page-view widget: input → typed requests,</text>
-<text class="desc" x="802" y="322" text-anchor="start">frame surface → screen · find · devtools</text>
+<text class="file" x="60" y="290" text-anchor="start">mainloop.c · keys.c</text>
+<text class="desc" x="60" y="307" text-anchor="start">SDL events + the NsLoop in one loop</text>
+<text class="desc" x="60" y="322" text-anchor="start">keyboard shortcuts · text input</text>
+<rect class="mod" x="362" y="270" width="380" height="56" rx="8"/>
+<rect class="bar a-shell" x="362" y="270" width="5" height="56" rx="2"/>
+<text class="file" x="376" y="290" text-anchor="start">window.c · nkui.c · icons.c</text>
+<text class="desc" x="376" y="307" text-anchor="start">chrome drawn with Nuklear: address bar,</text>
+<text class="desc" x="376" y="322" text-anchor="start">bookmarks · history · downloads · settings</text>
+<rect class="mod" x="758" y="270" width="396" height="56" rx="8"/>
+<rect class="bar a-shell" x="758" y="270" width="5" height="56" rx="2"/>
+<text class="file" x="772" y="290" text-anchor="start">pageview.c</text>
+<text class="desc" x="772" y="307" text-anchor="start">input → typed requests; frames and damaged</text>
+<text class="desc" x="772" y="322" text-anchor="start">rectangles → SDL textures; layers moved by GPU</text>
 <line class="arr" x1="700" y1="336" x2="700" y2="382" marker-end="url(#ah)"/>
 <line class="arr" x1="760" y1="382" x2="760" y2="336" marker-end="url(#ah)"/>
-<text class="lbl" x="690" y="356" text-anchor="end">requests (REQ_LOAD, REQ_CLICK, REQ_KEY, …)</text>
+<text class="lbl" x="690" y="356" text-anchor="end">requests (load, click, key, scroll, …)</text>
 <text class="lbl" x="690" y="372" text-anchor="end">posted as jobs to the engine thread</text>
-<text class="lbl" x="770" y="356" text-anchor="start">responses back on the GTK main loop:</text>
-<text class="lbl" x="770" y="372" text-anchor="start">frame + title, URL, cursor, audio commands</text>
+<text class="lbl" x="770" y="356" text-anchor="start">responses back on the main loop:</text>
+<text class="lbl" x="770" y="372" text-anchor="start">frame + layers, title, URL, cursor, audio</text>
 <rect class="g-engine" x="30" y="382" width="790" height="460" rx="12"/>
-<text class="gtitle" x="46" y="408" text-anchor="start">Engine thread “ns-engine” — its own GMainContext  (enginethread.c, mainctx.c)</text>
+<text class="gtitle" x="46" y="408" text-anchor="start">Engine thread — its own loop  (src/sdl/enginethread.c, mainctx.c)</text>
 <rect class="mod" x="46" y="418" width="240" height="50" rx="8"/>
 <rect class="bar a-engine" x="46" y="418" width="5" height="50" rx="2"/>
 <text class="file" x="60" y="438" text-anchor="start">page_session.c</text>
-<text class="desc" x="60" y="455" text-anchor="start">open page · bfcache (4) · last frame</text>
+<text class="desc" x="60" y="455" text-anchor="start">open page · bfcache · last frame</text>
 <rect class="mod" x="318" y="418" width="240" height="50" rx="8"/>
 <rect class="bar a-engine" x="318" y="418" width="5" height="50" rx="2"/>
 <text class="file" x="332" y="438" text-anchor="start">libnorthstar.c</text>
@@ -119,15 +119,15 @@
 <line class="arr" x1="400" y1="754" x2="400" y2="764" marker-end="url(#ah)"/>
 <rect class="mod" x="46" y="764" width="380" height="42" rx="8"/>
 <rect class="bar a-engine" x="46" y="764" width="5" height="42" rx="2"/>
-<text class="file" x="60" y="784" text-anchor="start">paint.c · svg.c · image.c</text>
-<text class="desc" x="60" y="801" text-anchor="start">box tree in stacking order → Cairo</text>
-<text class="lbl" x="46" y="828" text-anchor="start">printing and PDF export: removed for now</text>
+<text class="file" x="60" y="784" text-anchor="start">paint.c · svg.c · layers.c</text>
+<text class="desc" x="60" y="801" text-anchor="start">stacking order → gfx · compositing layers</text>
+<text class="lbl" x="46" y="828" text-anchor="start">text is shaped and laid out by nstext, drawn by gfx</text>
 <rect class="g-js" x="442" y="488" width="362" height="340" rx="12"/>
 <text class="gtitle" x="458" y="514" text-anchor="start">JavaScript runtime &amp; Web APIs</text>
 <rect class="mod" x="456" y="520" width="334" height="54" rx="8"/>
 <rect class="bar a-js" x="456" y="520" width="5" height="54" rx="2"/>
 <text class="file" x="470" y="540" text-anchor="start">js.c</text>
-<text class="desc" x="470" y="557" text-anchor="start">QuickJS bindings · DOM ↔ JS bridge · events</text>
+<text class="desc" x="470" y="557" text-anchor="start">QuickJS-ng bindings · DOM ↔ JS bridge · events</text>
 <text class="desc" x="470" y="572" text-anchor="start">fetch/XHR · CSSOM · storage · workers</text>
 <rect class="mod" x="456" y="580" width="163" height="40" rx="8"/>
 <rect class="bar a-js" x="456" y="580" width="5" height="40" rx="2"/>
@@ -182,193 +182,177 @@
 <text class="lbl" x="456" y="818" text-anchor="start">data/js/polyfills.js — embedded at build time</text>
 <rect class="g-thr" x="836" y="382" width="334" height="460" rx="12"/>
 <text class="gtitle" x="852" y="408" text-anchor="start">Other threads</text>
-<rect class="mod" x="850" y="418" width="306" height="40" rx="8"/>
-<rect class="bar a-thr" x="850" y="418" width="5" height="40" rx="2"/>
-<text class="file" x="864" y="436" text-anchor="start">net.c</text>
-<text class="desc" x="864" y="451" text-anchor="start">curl multi thread + fetch tasks</text>
-<rect class="mod" x="850" y="464" width="306" height="40" rx="8"/>
-<rect class="bar a-thr" x="850" y="464" width="5" height="40" rx="2"/>
-<text class="file" x="864" y="482" text-anchor="start">image.c · video.c</text>
-<text class="desc" x="864" y="497" text-anchor="start">image decode tasks · MPEG-1 opened</text>
-<rect class="mod" x="850" y="510" width="306" height="40" rx="8"/>
-<rect class="bar a-thr" x="850" y="510" width="5" height="40" rx="2"/>
-<text class="file" x="864" y="528" text-anchor="start">videoworker.c</text>
-<text class="desc" x="864" y="543" text-anchor="start">MSE video: decode 4 frames ahead per stream</text>
-<rect class="mod" x="850" y="556" width="306" height="40" rx="8"/>
-<rect class="bar a-thr" x="850" y="556" width="5" height="40" rx="2"/>
-<text class="file" x="864" y="574" text-anchor="start">av1.c · vp9.c · h264.c</text>
-<text class="desc" x="864" y="589" text-anchor="start">dav1d · libvpx · OpenH264 worker threads</text>
-<rect class="mod" x="850" y="602" width="306" height="40" rx="8"/>
-<rect class="bar a-thr" x="850" y="602" width="5" height="40" rx="2"/>
-<text class="file" x="864" y="620" text-anchor="start">bytecode_cache.c</text>
-<text class="desc" x="864" y="635" text-anchor="start">compile large scripts while they download</text>
-<rect class="mod" x="850" y="648" width="306" height="40" rx="8"/>
-<rect class="bar a-thr" x="850" y="648" width="5" height="40" rx="2"/>
-<text class="file" x="864" y="666" text-anchor="start">js.c</text>
-<text class="desc" x="864" y="681" text-anchor="start">Web Workers · service workers, own runtimes</text>
-<rect class="mod" x="850" y="694" width="306" height="40" rx="8"/>
-<rect class="bar a-thr" x="850" y="694" width="5" height="40" rx="2"/>
-<text class="file" x="864" y="712" text-anchor="start">ws.c · eventsource.c</text>
-<text class="desc" x="864" y="727" text-anchor="start">WebSocket · EventSource</text>
-<rect class="mod" x="850" y="740" width="306" height="40" rx="8"/>
-<rect class="bar a-thr" x="850" y="740" width="5" height="40" rx="2"/>
-<text class="file" x="864" y="758" text-anchor="start">audio/audio.c</text>
-<text class="desc" x="864" y="773" text-anchor="start">mixer + MSE streams (AAC · Opus) → SDL3</text>
-<rect class="mod" x="850" y="786" width="306" height="40" rx="8"/>
-<rect class="bar a-thr" x="850" y="786" width="5" height="40" rx="2"/>
-<text class="file" x="864" y="804" text-anchor="start">procwindow.c · camera.c</text>
-<text class="desc" x="864" y="819" text-anchor="start">downloads · V4L2 webcam capture (Linux)</text>
-<rect class="g-media" x="30" y="850" width="1140" height="86" rx="12"/>
-<text class="gtitle" x="46" y="874" text-anchor="start">Media — engine thread controller, decode on worker threads (dav1d · libvpx · OpenH264 · libopus)</text>
-<rect class="mod" x="44" y="884" width="180" height="40" rx="8"/>
-<rect class="bar a-media" x="44" y="884" width="5" height="40" rx="2"/>
-<text class="file" x="58" y="902" text-anchor="start">js_media.c</text>
-<text class="desc" x="58" y="917" text-anchor="start">&lt;video&gt;/&lt;audio&gt; state machine</text>
-<rect class="mod" x="230" y="884" width="180" height="40" rx="8"/>
-<rect class="bar a-media" x="230" y="884" width="5" height="40" rx="2"/>
-<text class="file" x="244" y="902" text-anchor="start">js_mse.c · mse.c</text>
-<text class="desc" x="244" y="917" text-anchor="start">Media Source Extensions</text>
-<rect class="mod" x="416" y="884" width="180" height="40" rx="8"/>
-<rect class="bar a-media" x="416" y="884" width="5" height="40" rx="2"/>
-<text class="file" x="430" y="902" text-anchor="start">mp4.c · webm.c</text>
-<text class="desc" x="430" y="917" text-anchor="start">fragmented MP4 / WebM demux</text>
-<rect class="mod" x="602" y="884" width="180" height="40" rx="8"/>
-<rect class="bar a-media" x="602" y="884" width="5" height="40" rx="2"/>
-<text class="file" x="616" y="902" text-anchor="start">videodec.c · yuv.c</text>
-<text class="desc" x="616" y="917" text-anchor="start">AV1 · VP9 · H.264 → BGRA</text>
-<rect class="mod" x="788" y="884" width="180" height="40" rx="8"/>
-<rect class="bar a-media" x="788" y="884" width="5" height="40" rx="2"/>
-<text class="file" x="802" y="902" text-anchor="start">audiodec.c · aac.c</text>
-<text class="desc" x="802" y="917" text-anchor="start">AAC-LC · Opus → PCM</text>
-<rect class="mod" x="974" y="884" width="180" height="40" rx="8"/>
-<rect class="bar a-media" x="974" y="884" width="5" height="40" rx="2"/>
-<text class="file" x="988" y="902" text-anchor="start">videoworker.c</text>
-<text class="desc" x="988" y="917" text-anchor="start">frame timeline · decode thread</text>
-<rect class="g-store" x="30" y="952" width="1140" height="118" rx="12"/>
-<text class="gtitle" x="46" y="978" text-anchor="start">Storage &amp; state — XDG config/data/cache directories, owner-only permissions</text>
-<rect class="mod" x="46" y="986" width="268" height="34" rx="8"/>
-<rect class="bar a-store" x="46" y="986" width="5" height="34" rx="2"/>
-<text class="file" x="60" y="1006" text-anchor="start">config.c</text>
-<text class="desc" x="60" y="1023" text-anchor="start"></text>
-<text class="desc" x="134" y="1007" text-anchor="start">northstar.conf</text>
-<rect class="mod" x="326" y="986" width="268" height="34" rx="8"/>
-<rect class="bar a-store" x="326" y="986" width="5" height="34" rx="2"/>
-<text class="file" x="340" y="1006" text-anchor="start">cache.c</text>
-<text class="desc" x="340" y="1023" text-anchor="start"></text>
-<text class="desc" x="406" y="1007" text-anchor="start">HTTP cache: SQLite + files</text>
-<rect class="mod" x="606" y="986" width="268" height="34" rx="8"/>
-<rect class="bar a-store" x="606" y="986" width="5" height="34" rx="2"/>
-<text class="file" x="620" y="1006" text-anchor="start">net.c</text>
-<text class="desc" x="620" y="1023" text-anchor="start"></text>
-<text class="desc" x="670" y="1007" text-anchor="start">cookies · HSTS · Alt-Svc per site</text>
-<rect class="mod" x="886" y="986" width="268" height="34" rx="8"/>
-<rect class="bar a-store" x="886" y="986" width="5" height="34" rx="2"/>
-<text class="file" x="900" y="1006" text-anchor="start">idb.c</text>
-<text class="desc" x="900" y="1023" text-anchor="start"></text>
-<text class="desc" x="950" y="1007" text-anchor="start">IndexedDB (SQLite)</text>
-<rect class="mod" x="46" y="1026" width="268" height="34" rx="8"/>
-<rect class="bar a-store" x="46" y="1026" width="5" height="34" rx="2"/>
-<text class="file" x="60" y="1046" text-anchor="start">js.c</text>
-<text class="desc" x="60" y="1063" text-anchor="start"></text>
-<text class="desc" x="102" y="1047" text-anchor="start">localStorage · SW registrations</text>
-<rect class="mod" x="326" y="1026" width="268" height="34" rx="8"/>
-<rect class="bar a-store" x="326" y="1026" width="5" height="34" rx="2"/>
-<text class="file" x="340" y="1046" text-anchor="start">history.c</text>
-<text class="desc" x="340" y="1063" text-anchor="start"></text>
-<text class="desc" x="422" y="1047" text-anchor="start">history (SQLite)</text>
-<rect class="mod" x="606" y="1026" width="268" height="34" rx="8"/>
-<rect class="bar a-store" x="606" y="1026" width="5" height="34" rx="2"/>
-<text class="file" x="620" y="1046" text-anchor="start">bookmarks.c</text>
-<text class="desc" x="620" y="1063" text-anchor="start"></text>
-<text class="desc" x="718" y="1047" text-anchor="start">bookmarks.txt</text>
-<rect class="mod" x="886" y="1026" width="268" height="34" rx="8"/>
-<rect class="bar a-store" x="886" y="1026" width="5" height="34" rx="2"/>
-<text class="file" x="900" y="1046" text-anchor="start">bytecode_cache.c</text>
-<text class="desc" x="900" y="1063" text-anchor="start"></text>
-<text class="desc" x="1038" y="1047" text-anchor="start">compiled scripts</text>
-<rect class="g-sec" x="30" y="1086" width="1140" height="110" rx="12"/>
-<text class="gtitle" x="46" y="1112" text-anchor="start">Security &amp; platform</text>
-<rect class="mod" x="46" y="1120" width="262" height="64" rx="8"/>
-<rect class="bar a-sec" x="46" y="1120" width="5" height="64" rx="2"/>
-<text class="file" x="60" y="1140" text-anchor="start">security.c</text>
-<text class="desc" x="60" y="1157" text-anchor="start">refuse root · Landlock + seccomp</text>
-<text class="desc" x="60" y="1172" text-anchor="start">Seatbelt · Win32 mitigations · SRI</text>
-<rect class="mod" x="320" y="1120" width="190" height="64" rx="8"/>
-<rect class="bar a-sec" x="320" y="1120" width="5" height="64" rx="2"/>
-<text class="file" x="334" y="1140" text-anchor="start">csp.c</text>
-<text class="desc" x="334" y="1157" text-anchor="start">Content-Security-Policy</text>
-<text class="desc" x="334" y="1172" text-anchor="start">per document</text>
-<rect class="mod" x="522" y="1120" width="220" height="64" rx="8"/>
-<rect class="bar a-sec" x="522" y="1120" width="5" height="64" rx="2"/>
-<text class="file" x="536" y="1140" text-anchor="start">safebrowsing.c</text>
-<text class="desc" x="536" y="1157" text-anchor="start">local SHA-256 host blocklist</text>
-<text class="desc" x="536" y="1172" text-anchor="start">+ interstitial</text>
-<rect class="mod" x="754" y="1120" width="170" height="64" rx="8"/>
-<rect class="bar a-sec" x="754" y="1120" width="5" height="64" rx="2"/>
-<text class="file" x="768" y="1140" text-anchor="start">i18n.c</text>
-<text class="desc" x="768" y="1157" text-anchor="start">UI strings from</text>
-<text class="desc" x="768" y="1172" text-anchor="start">data/i18n/*.lang</text>
-<rect class="mod" x="936" y="1120" width="226" height="64" rx="8"/>
-<rect class="bar a-sec" x="936" y="1120" width="5" height="64" rx="2"/>
-<text class="file" x="950" y="1140" text-anchor="start">debuglog.c · threaddump.c</text>
-<text class="desc" x="950" y="1157" text-anchor="start">event log · --debug</text>
-<text class="desc" x="950" y="1172" text-anchor="start">SIGQUIT thread list</text>
-<rect class="g-ext" x="20" y="1226" width="1160" height="96" rx="12"/>
-<text class="gtitle" x="36" y="1252" text-anchor="start">Pinned subprojects (fetched by meson) and vendored code — no browser-engine fork</text>
-<rect class="chip" x="36" y="1264" width="200" height="30" rx="6"/>
-<text class="chiptext" x="136.0" y="1284" text-anchor="middle">lexbor — HTML + URL</text>
-<rect class="chip" x="244" y="1264" width="200" height="30" rx="6"/>
-<text class="chiptext" x="344.0" y="1284" text-anchor="middle">quickjs-ng — JS, no JIT</text>
-<rect class="chip" x="452" y="1264" width="206" height="30" rx="6"/>
-<text class="chiptext" x="555.0" y="1284" text-anchor="middle">nstext — text layout</text>
-<rect class="chip" x="666" y="1264" width="130" height="30" rx="6"/>
-<text class="chiptext" x="731.0" y="1284" text-anchor="middle">Wuffs — images</text>
-<rect class="chip" x="804" y="1264" width="170" height="30" rx="6"/>
-<text class="chiptext" x="889.0" y="1284" text-anchor="middle">pl_mpeg — MPEG-1, MP2</text>
-<rect class="chip" x="982" y="1264" width="90" height="30" rx="6"/>
-<text class="chiptext" x="1027.0" y="1284" text-anchor="middle">minimp3</text>
-<rect class="chip" x="1080" y="1264" width="80" height="30" rx="6"/>
-<text class="chiptext" x="1120.0" y="1284" text-anchor="middle">WAMR</text>
-<text class="lbl" x="36" y="1314" text-anchor="start">lexbor, quickjs-ng, Wuffs, WAMR: subprojects/*.wrap · pl_mpeg: subprojects/ · minimp3: src/audio/ · nstext: src/text/</text>
-<rect class="g-ext" x="20" y="1334" width="1160" height="112" rx="12"/>
-<text class="gtitle" x="36" y="1360" text-anchor="start">System libraries</text>
-<rect class="chip" x="36" y="1368" width="49" height="30" rx="6"/>
-<text class="chiptext" x="60.5" y="1388" text-anchor="middle">GTK 4</text>
-<rect class="chip" x="137.625" y="1368" width="49" height="30" rx="6"/>
-<text class="chiptext" x="162.125" y="1388" text-anchor="middle">Cairo</text>
-<rect class="chip" x="191.9375" y="1368" width="70" height="30" rx="6"/>
-<text class="chiptext" x="226.9375" y="1388" text-anchor="middle">HarfBuzz</text>
-<rect class="chip" x="267.25" y="1368" width="63" height="30" rx="6"/>
-<text class="chiptext" x="298.75" y="1388" text-anchor="middle">FriBidi</text>
-<rect class="chip" x="335.5625" y="1368" width="84" height="30" rx="6"/>
-<text class="chiptext" x="377.5625" y="1388" text-anchor="middle">fontconfig</text>
-<rect class="chip" x="424.875" y="1368" width="70" height="30" rx="6"/>
-<text class="chiptext" x="459.875" y="1388" text-anchor="middle">FreeType</text>
-<rect class="chip" x="500.1875" y="1368" width="63" height="30" rx="6"/>
-<text class="chiptext" x="531.6875" y="1388" text-anchor="middle">libcurl</text>
-<rect class="chip" x="568.5" y="1368" width="63" height="30" rx="6"/>
-<text class="chiptext" x="600.0" y="1388" text-anchor="middle">OpenSSL</text>
-<rect class="chip" x="636.8125" y="1368" width="56" height="30" rx="6"/>
-<text class="chiptext" x="664.8125" y="1388" text-anchor="middle">SQLite</text>
-<rect class="chip" x="698.125" y="1368" width="56" height="30" rx="6"/>
-<text class="chiptext" x="726.125" y="1388" text-anchor="middle">libpsl</text>
-<rect class="chip" x="759.438" y="1368" width="42" height="30" rx="6"/>
-<text class="chiptext" x="780.438" y="1388" text-anchor="middle">zlib</text>
-<rect class="chip" x="806.75" y="1368" width="42" height="30" rx="6"/>
-<text class="chiptext" x="827.75" y="1388" text-anchor="middle">SDL3</text>
-<rect class="chip" x="854.062" y="1368" width="84" height="30" rx="6"/>
-<text class="chiptext" x="896.062" y="1388" text-anchor="middle">libseccomp</text>
-<rect class="chip" x="943.375" y="1368" width="70" height="30" rx="6"/>
-<text class="chiptext" x="978.375" y="1388" text-anchor="middle">libavif*</text>
-<rect class="chip" x="1018.69" y="1368" width="70" height="30" rx="6"/>
-<text class="chiptext" x="1053.69" y="1388" text-anchor="middle">Enchant*</text>
-<text class="lbl" x="1164" y="1358" text-anchor="end">* optional</text>
-<rect class="chip" x="36" y="1404" width="58" height="30" rx="6"/>
-<text class="chiptext" x="65" y="1424" text-anchor="middle">dav1d*</text>
-<rect class="chip" x="99.3125" y="1404" width="64" height="30" rx="6"/>
-<text class="chiptext" x="131.312" y="1424" text-anchor="middle">libvpx*</text>
-<rect class="chip" x="168.625" y="1404" width="86" height="30" rx="6"/>
-<text class="chiptext" x="211.625" y="1424" text-anchor="middle">OpenH264*</text>
-<rect class="chip" x="259.938" y="1404" width="68" height="30" rx="6"/>
-<text class="chiptext" x="293.938" y="1424" text-anchor="middle">libopus*</text>
+<rect class="mod" x="850" y="418" width="306" height="44" rx="8"/>
+<rect class="bar a-thr" x="850" y="418" width="5" height="44" rx="2"/>
+<text class="file" x="864" y="438" text-anchor="start">net.c</text>
+<text class="desc" x="864" y="455" text-anchor="start">curl multi thread + fetch tasks</text>
+<rect class="mod" x="850" y="470" width="306" height="44" rx="8"/>
+<rect class="bar a-thr" x="850" y="470" width="5" height="44" rx="2"/>
+<text class="file" x="864" y="490" text-anchor="start">image.c</text>
+<text class="desc" x="864" y="507" text-anchor="start">image decode tasks (Wuffs, AVIF)</text>
+<rect class="mod" x="850" y="522" width="306" height="44" rx="8"/>
+<rect class="bar a-thr" x="850" y="522" width="5" height="44" rx="2"/>
+<text class="file" x="864" y="542" text-anchor="start">js.c</text>
+<text class="desc" x="864" y="559" text-anchor="start">Web Workers · service workers, own runtimes</text>
+<rect class="mod" x="850" y="574" width="306" height="44" rx="8"/>
+<rect class="bar a-thr" x="850" y="574" width="5" height="44" rx="2"/>
+<text class="file" x="864" y="594" text-anchor="start">ws.c · eventsource.c</text>
+<text class="desc" x="864" y="611" text-anchor="start">WebSocket · EventSource</text>
+<rect class="mod" x="850" y="626" width="306" height="44" rx="8"/>
+<rect class="bar a-thr" x="850" y="626" width="5" height="44" rx="2"/>
+<text class="file" x="864" y="646" text-anchor="start">audio/audio.c</text>
+<text class="desc" x="864" y="663" text-anchor="start">mixer: MP3 · MPEG-1 · Ogg → SDL audio</text>
+<rect class="mod" x="850" y="678" width="306" height="44" rx="8"/>
+<rect class="bar a-thr" x="850" y="678" width="5" height="44" rx="2"/>
+<text class="file" x="864" y="698" text-anchor="start">window.c</text>
+<text class="desc" x="864" y="715" text-anchor="start">downloads</text>
+<rect class="mod" x="850" y="730" width="306" height="44" rx="8"/>
+<rect class="bar a-thr" x="850" y="730" width="5" height="44" rx="2"/>
+<text class="file" x="864" y="750" text-anchor="start">plat/ns_job.c</text>
+<text class="desc" x="864" y="767" text-anchor="start">worker pool on SDL threads</text>
+<rect class="g-store" x="30" y="856" width="1140" height="118" rx="12"/>
+<text class="gtitle" x="46" y="882" text-anchor="start">Storage &amp; state — the platform&#x27;s config, data and cache folders, owner-only</text>
+<rect class="mod" x="46" y="890" width="268" height="34" rx="8"/>
+<rect class="bar a-store" x="46" y="890" width="5" height="34" rx="2"/>
+<text class="file" x="60" y="910" text-anchor="start">config.c</text>
+<text class="desc" x="60" y="927" text-anchor="start"></text>
+<text class="desc" x="134" y="911" text-anchor="start">weststar.conf</text>
+<rect class="mod" x="326" y="890" width="268" height="34" rx="8"/>
+<rect class="bar a-store" x="326" y="890" width="5" height="34" rx="2"/>
+<text class="file" x="340" y="910" text-anchor="start">cache.c</text>
+<text class="desc" x="340" y="927" text-anchor="start"></text>
+<text class="desc" x="406" y="911" text-anchor="start">HTTP cache: SQLite + files</text>
+<rect class="mod" x="606" y="890" width="268" height="34" rx="8"/>
+<rect class="bar a-store" x="606" y="890" width="5" height="34" rx="2"/>
+<text class="file" x="620" y="910" text-anchor="start">net.c</text>
+<text class="desc" x="620" y="927" text-anchor="start"></text>
+<text class="desc" x="670" y="911" text-anchor="start">cookies · HSTS · Alt-Svc per site</text>
+<rect class="mod" x="886" y="890" width="268" height="34" rx="8"/>
+<rect class="bar a-store" x="886" y="890" width="5" height="34" rx="2"/>
+<text class="file" x="900" y="910" text-anchor="start">idb.c</text>
+<text class="desc" x="900" y="927" text-anchor="start"></text>
+<text class="desc" x="950" y="911" text-anchor="start">IndexedDB (SQLite)</text>
+<rect class="mod" x="46" y="930" width="268" height="34" rx="8"/>
+<rect class="bar a-store" x="46" y="930" width="5" height="34" rx="2"/>
+<text class="file" x="60" y="950" text-anchor="start">js.c</text>
+<text class="desc" x="60" y="967" text-anchor="start"></text>
+<text class="desc" x="102" y="951" text-anchor="start">localStorage · SW registrations</text>
+<rect class="mod" x="326" y="930" width="268" height="34" rx="8"/>
+<rect class="bar a-store" x="326" y="930" width="5" height="34" rx="2"/>
+<text class="file" x="340" y="950" text-anchor="start">history.c</text>
+<text class="desc" x="340" y="967" text-anchor="start"></text>
+<text class="desc" x="422" y="951" text-anchor="start">history (SQLite)</text>
+<rect class="mod" x="606" y="930" width="268" height="34" rx="8"/>
+<rect class="bar a-store" x="606" y="930" width="5" height="34" rx="2"/>
+<text class="file" x="620" y="950" text-anchor="start">bookmarks.c</text>
+<text class="desc" x="620" y="967" text-anchor="start"></text>
+<text class="desc" x="718" y="951" text-anchor="start">bookmarks.txt</text>
+<rect class="mod" x="886" y="930" width="268" height="34" rx="8"/>
+<rect class="bar a-store" x="886" y="930" width="5" height="34" rx="2"/>
+<text class="file" x="900" y="950" text-anchor="start">bytecode_cache.c</text>
+<text class="desc" x="900" y="967" text-anchor="start"></text>
+<text class="desc" x="1038" y="951" text-anchor="start">compiled scripts</text>
+<rect class="g-sec" x="30" y="990" width="1140" height="100" rx="12"/>
+<text class="gtitle" x="46" y="1016" text-anchor="start">Security</text>
+<rect class="mod" x="46" y="1020" width="276" height="60" rx="8"/>
+<rect class="bar a-sec" x="46" y="1020" width="5" height="60" rx="2"/>
+<text class="file" x="60" y="1040" text-anchor="start">security.c</text>
+<text class="desc" x="60" y="1057" text-anchor="start">refuse root/admin · Landlock + seccomp</text>
+<text class="desc" x="60" y="1072" text-anchor="start">Win32 mitigations · SRI · CSPRNG</text>
+<rect class="mod" x="334" y="1020" width="214" height="60" rx="8"/>
+<rect class="bar a-sec" x="334" y="1020" width="5" height="60" rx="2"/>
+<text class="file" x="348" y="1040" text-anchor="start">csp.c · fetch_policy.c</text>
+<text class="desc" x="348" y="1057" text-anchor="start">Content-Security-Policy,</text>
+<text class="desc" x="348" y="1072" text-anchor="start">mixed content, per request</text>
+<rect class="mod" x="560" y="1020" width="214" height="60" rx="8"/>
+<rect class="bar a-sec" x="560" y="1020" width="5" height="60" rx="2"/>
+<text class="file" x="574" y="1040" text-anchor="start">safebrowsing.c</text>
+<text class="desc" x="574" y="1057" text-anchor="start">local SHA-256 host blocklist</text>
+<text class="desc" x="574" y="1072" text-anchor="start">+ interstitial</text>
+<rect class="mod" x="786" y="1020" width="170" height="60" rx="8"/>
+<rect class="bar a-sec" x="786" y="1020" width="5" height="60" rx="2"/>
+<text class="file" x="800" y="1040" text-anchor="start">psl.c</text>
+<text class="desc" x="800" y="1057" text-anchor="start">Public Suffix List,</text>
+<text class="desc" x="800" y="1072" text-anchor="start">compiled in</text>
+<rect class="mod" x="968" y="1020" width="182" height="60" rx="8"/>
+<rect class="bar a-sec" x="968" y="1020" width="5" height="60" rx="2"/>
+<text class="file" x="982" y="1040" text-anchor="start">i18n.c</text>
+<text class="desc" x="982" y="1057" text-anchor="start">UI strings from</text>
+<text class="desc" x="982" y="1072" text-anchor="start">data/i18n/*.lang</text>
+<rect class="g-base" x="14" y="1116" width="1172" height="112" rx="12"/>
+<text class="gtitle" x="30" y="1142" text-anchor="start">Weststar&#x27;s own libraries — in place of GTK, Cairo, Pango, fontconfig and GLib</text>
+<rect class="mod" x="30" y="1150" width="214" height="64" rx="8"/>
+<rect class="bar a-base" x="30" y="1150" width="5" height="64" rx="2"/>
+<text class="file" x="44" y="1170" text-anchor="start">src/gfx/</text>
+<text class="desc" x="44" y="1187" text-anchor="start">2D rasterizer, Cairo&#x27;s API</text>
+<text class="desc" x="44" y="1202" text-anchor="start">as gfx_*, into SDL surfaces</text>
+<rect class="mod" x="256" y="1150" width="214" height="64" rx="8"/>
+<rect class="bar a-base" x="256" y="1150" width="5" height="64" rx="2"/>
+<text class="file" x="270" y="1170" text-anchor="start">src/text/ (nstext)</text>
+<text class="desc" x="270" y="1187" text-anchor="start">text layout on HarfBuzz,</text>
+<text class="desc" x="270" y="1202" text-anchor="start">FriBidi, FreeType</text>
+<rect class="mod" x="482" y="1150" width="180" height="64" rx="8"/>
+<rect class="bar a-base" x="482" y="1150" width="5" height="64" rx="2"/>
+<text class="file" x="496" y="1170" text-anchor="start">src/fc/ (nsfc)</text>
+<text class="desc" x="496" y="1187" text-anchor="start">font finder +</text>
+<text class="desc" x="496" y="1202" text-anchor="start">bundled DejaVu fonts</text>
+<rect class="mod" x="674" y="1150" width="230" height="64" rx="8"/>
+<rect class="bar a-base" x="674" y="1150" width="5" height="64" rx="2"/>
+<text class="file" x="688" y="1170" text-anchor="start">src/core/ (nscore)</text>
+<text class="desc" x="688" y="1187" text-anchor="start">containers, strings, Unicode,</text>
+<text class="desc" x="688" y="1202" text-anchor="start">key files, logging</text>
+<rect class="mod" x="916" y="1150" width="260" height="64" rx="8"/>
+<rect class="bar a-base" x="916" y="1150" width="5" height="64" rx="2"/>
+<text class="file" x="930" y="1170" text-anchor="start">src/plat/</text>
+<text class="desc" x="930" y="1187" text-anchor="start">files, threads, loop, crypto</text>
+<text class="desc" x="930" y="1202" text-anchor="start">over SDL; SDL2 shim (ns_sdl2.c)</text>
+<rect class="g-ext" x="20" y="1244" width="1160" height="84" rx="12"/>
+<text class="gtitle" x="36" y="1270" text-anchor="start">Subprojects (fetched by meson) and vendored code — no browser-engine fork</text>
+<rect class="chip" x="36" y="1280" width="190" height="30" rx="6"/>
+<text class="chiptext" x="131.0" y="1300" text-anchor="middle">lexbor — HTML + URL</text>
+<rect class="chip" x="234" y="1280" width="196" height="30" rx="6"/>
+<text class="chiptext" x="332.0" y="1300" text-anchor="middle">quickjs-ng — JS, no JIT</text>
+<rect class="chip" x="438" y="1280" width="150" height="30" rx="6"/>
+<text class="chiptext" x="513.0" y="1300" text-anchor="middle">Nuklear — chrome</text>
+<rect class="chip" x="596" y="1280" width="130" height="30" rx="6"/>
+<text class="chiptext" x="661.0" y="1300" text-anchor="middle">Wuffs — images</text>
+<rect class="chip" x="734" y="1280" width="176" height="30" rx="6"/>
+<text class="chiptext" x="822.0" y="1300" text-anchor="middle">pl_mpeg — MPEG-1, MP2</text>
+<rect class="chip" x="918" y="1280" width="90" height="30" rx="6"/>
+<text class="chiptext" x="963.0" y="1300" text-anchor="middle">minimp3</text>
+<rect class="chip" x="1016" y="1280" width="76" height="30" rx="6"/>
+<text class="chiptext" x="1054.0" y="1300" text-anchor="middle">WAMR</text>
+<rect class="chip" x="1100" y="1280" width="72" height="30" rx="6"/>
+<text class="chiptext" x="1136.0" y="1300" text-anchor="middle">SQLite</text>
+<rect class="g-ext" x="20" y="1340" width="1160" height="76" rx="12"/>
+<text class="gtitle" x="36" y="1366" text-anchor="start">System or bundled libraries</text>
+<rect class="chip" x="36" y="1374" width="98" height="30" rx="6"/>
+<text class="chiptext" x="85.0" y="1394" text-anchor="middle">SDL3 or SDL2</text>
+<rect class="chip" x="139.46153846153845" y="1374" width="70" height="30" rx="6"/>
+<text class="chiptext" x="174.46153846153845" y="1394" text-anchor="middle">HarfBuzz</text>
+<rect class="chip" x="214.9230769230769" y="1374" width="63" height="30" rx="6"/>
+<text class="chiptext" x="246.4230769230769" y="1394" text-anchor="middle">FriBidi</text>
+<rect class="chip" x="283.38461538461536" y="1374" width="70" height="30" rx="6"/>
+<text class="chiptext" x="318.38461538461536" y="1394" text-anchor="middle">FreeType</text>
+<rect class="chip" x="358.8461538461538" y="1374" width="63" height="30" rx="6"/>
+<text class="chiptext" x="390.3461538461538" y="1394" text-anchor="middle">libcurl</text>
+<rect class="chip" x="427.30769230769226" y="1374" width="147" height="30" rx="6"/>
+<text class="chiptext" x="500.80769230769226" y="1394" text-anchor="middle">OpenSSL or Mbed TLS</text>
+<rect class="chip" x="579.7692307692307" y="1374" width="42" height="30" rx="6"/>
+<text class="chiptext" x="600.7692307692307" y="1394" text-anchor="middle">zlib</text>
+<rect class="chip" x="627.2307692307692" y="1374" width="56" height="30" rx="6"/>
+<text class="chiptext" x="655.2307692307692" y="1394" text-anchor="middle">Brotli</text>
+<rect class="chip" x="688.6923076923076" y="1374" width="56" height="30" rx="6"/>
+<text class="chiptext" x="716.6923076923076" y="1394" text-anchor="middle">libpsl</text>
+<rect class="chip" x="750.1538461538461" y="1374" width="91" height="30" rx="6"/>
+<text class="chiptext" x="795.6538461538461" y="1394" text-anchor="middle">fontconfig*</text>
+<rect class="chip" x="846.6153846153845" y="1374" width="91" height="30" rx="6"/>
+<text class="chiptext" x="892.1153846153845" y="1394" text-anchor="middle">libseccomp*</text>
+<rect class="chip" x="943.076923076923" y="1374" width="70" height="30" rx="6"/>
+<text class="chiptext" x="978.076923076923" y="1394" text-anchor="middle">libavif*</text>
+<rect class="chip" x="1018.5384615384614" y="1374" width="70" height="30" rx="6"/>
+<text class="chiptext" x="1053.5384615384614" y="1394" text-anchor="middle">libthai*</text>
+<rect class="chip" x="1094.0" y="1374" width="70" height="30" rx="6"/>
+<text class="chiptext" x="1129.0" y="1394" text-anchor="middle">Enchant*</text>
+<text class="lbl" x="1164" y="1364" text-anchor="end">* optional</text>
 </svg>
