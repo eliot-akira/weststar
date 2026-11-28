@@ -1,0 +1,254 @@
+--- a/lib/curl_setup.h
++++ b/lib/curl_setup.h
+@@ -151,11 +151,14 @@
+ #endif /* HAVE_CONFIG_H */
+ 
+ #ifdef _WIN32
++/* Weststar builds this for Windows XP (_WIN32_WINNT 0x0501) too, where
++   if_nametoindex() and the other Vista functions are missing. */
+ #  if defined(_WIN32_WINNT) && (_WIN32_WINNT < 0x0600)
+-#    error The minimum build target is Windows Vista (0x0600)
++#    define CURL_WINDOWS_XP
+ #  endif
+ 
+-#  if !defined(CURL_WINDOWS_UWP) && (defined(_MSC_VER) || defined(__MINGW32__))
++#  if !defined(CURL_WINDOWS_UWP) && !defined(CURL_WINDOWS_XP) && \
++     (defined(_MSC_VER) || defined(__MINGW32__))
+ #    ifndef HAVE_IF_NAMETOINDEX
+ #    define HAVE_IF_NAMETOINDEX
+ #    endif
+--- a/lib/curl_threads.c
++++ b/lib/curl_threads.c
+@@ -136,7 +136,72 @@
+ 
+ #ifdef USE_MUTEX
+ 
+-#ifdef _WIN32
++#if defined(_WIN32) && defined(CURL_WINDOWS_XP)
++
++void Curl_cond_init(curl_cond_t *c)
++{
++  c->sema = CreateSemaphoreW(NULL, 0, 0x7fffffff, NULL);
++  c->waiters = 0;
++}
++
++void Curl_cond_destroy(curl_cond_t *c)
++{
++  if(c->sema)
++    CloseHandle(c->sema);
++  c->sema = NULL;
++}
++
++/* Called with the mutex held: wakes one waiting thread, if any. */
++void Curl_cond_signal(curl_cond_t *c)
++{
++  if(c->waiters) {
++    c->waiters--;
++    ReleaseSemaphore(c->sema, 1, NULL);
++  }
++}
++
++static CURLcode cond_xp_wait(curl_cond_t *c, CRITICAL_SECTION *m,
++                             DWORD timeout_ms)
++{
++  DWORD rc;
++  c->waiters++;
++  LeaveCriticalSection(m);
++  rc = WaitForSingleObject(c->sema, timeout_ms);
++  EnterCriticalSection(m);
++  if(rc == WAIT_OBJECT_0)
++    return CURLE_OK;
++  /* Timed out or failed; a signal sent since then left a token for this
++     thread, as it was still counted as waiting: take it. */
++  if(WaitForSingleObject(c->sema, 0) == WAIT_OBJECT_0)
++    return CURLE_OK;
++  if(c->waiters)
++    c->waiters--;
++  return (rc == WAIT_TIMEOUT) ?
++         CURLE_OPERATION_TIMEDOUT : CURLE_UNRECOVERABLE_POLL;
++}
++
++void Curl_cond_wait(curl_cond_t *c, CRITICAL_SECTION *m)
++{
++  (void)cond_xp_wait(c, m, INFINITE);
++}
++
++CURLcode Curl_cond_timedwait(curl_cond_t *c, CRITICAL_SECTION *m,
++                             uint32_t timeout_ms)
++{
++  return cond_xp_wait(c, m, (DWORD)timeout_ms);
++}
++
++curl_thread_id_t Curl_thread_get_current_id(void)
++{
++  return GetCurrentThreadId();
++}
++
++bool Curl_thread_is_current(curl_thread_id_t tid)
++{
++  return tid == GetCurrentThreadId();
++}
++
++#elif defined(_WIN32)
+ 
+ void Curl_cond_signal(CONDITION_VARIABLE *c)
+ {
+--- a/lib/curl_threads.h
++++ b/lib/curl_threads.h
+@@ -33,13 +33,27 @@
+ #  define curl_thread_t          HANDLE
+ #  define curl_thread_id_t       DWORD
+ #  define curl_thread_t_null     (HANDLE)0
+-#  define Curl_mutex_init(m)     InitializeCriticalSectionEx(m, 0, 1)
+ #  define Curl_mutex_acquire(m)  EnterCriticalSection(m)
+ #  define Curl_mutex_release(m)  LeaveCriticalSection(m)
+ #  define Curl_mutex_destroy(m)  DeleteCriticalSection(m)
+-#  define curl_cond_t            CONDITION_VARIABLE
+-#  define Curl_cond_init(c)      InitializeConditionVariable(c)
+-#  define Curl_cond_destroy(c)   (void)(c)
++#  ifdef CURL_WINDOWS_XP
++/* Windows XP has no condition variables. A semaphore stands in for one,
++   with the number of threads waiting on it; both are only touched with
++   the mutex held, as every caller holds it to signal or wait. */
++struct curl_cond_xp {
++  HANDLE sema;
++  unsigned long waiters;
++};
++#    define Curl_mutex_init(m)     InitializeCriticalSection(m)
++#    define curl_cond_t            struct curl_cond_xp
++void Curl_cond_init(curl_cond_t *c);
++void Curl_cond_destroy(curl_cond_t *c);
++#  else
++#    define Curl_mutex_init(m)     InitializeCriticalSectionEx(m, 0, 1)
++#    define curl_cond_t            CONDITION_VARIABLE
++#    define Curl_cond_init(c)      InitializeConditionVariable(c)
++#    define Curl_cond_destroy(c)   (void)(c)
++#  endif
+ #elif defined(HAVE_THREADS_POSIX)
+ #  define CURL_THREAD_RETURN_T   unsigned int
+ #  define CURL_STDCALL
+--- a/lib/curlx/timeval.c
++++ b/lib/curlx/timeval.c
+@@ -254,7 +254,16 @@
+  */
+ CURLcode curlx_gmtime(time_t intime, struct tm *store)
+ {
+-#ifdef _WIN32
++#if defined(_WIN32) && defined(CURL_WINDOWS_XP)
++  /* Windows XP's msvcrt.dll has no _gmtime64_s(); its gmtime() keeps
++     its result per thread, so it is thread-safe there. */
++  const struct tm *tm;
++  /* !checksrc! disable BANNEDFUNC 1 */
++  tm = gmtime(&intime);
++  if(!tm)
++    return CURLE_BAD_FUNCTION_ARGUMENT;
++  *store = *tm;
++#elif defined(_WIN32)
+   if(gmtime_s(store, &intime)) /* thread-safe */
+     return CURLE_BAD_FUNCTION_ARGUMENT;
+ #elif defined(HAVE_GMTIME_R)
+--- a/lib/curlx/win32-fopen.c
++++ b/lib/curlx/win32-fopen.c
+@@ -58,6 +58,64 @@
+ #define CURLX_FREE(x)   curlx_free(x)
+ #endif
+ 
++#ifdef CURL_WINDOWS_XP
++/* Windows XP's msvcrt.dll has none of the bounds-checked _s functions
++   used below; these do what is asked of them here. */
++static int xp_mbstowcs_s(size_t *count, wchar_t *dst, size_t size,
++                         const char *src, size_t max)
++{
++  size_t n = mbstowcs(dst, src, dst ? size : 0);
++  (void)max;
++  if(n == (size_t)-1 || (dst && n >= size))
++    return EILSEQ;
++  *count = n + 1;
++  return 0;
++}
++
++static int xp_wcstombs_s(size_t *count, char *dst, size_t size,
++                         const wchar_t *src, size_t max)
++{
++  size_t n = wcstombs(dst, src, dst ? size : 0);
++  (void)max;
++  if(n == (size_t)-1 || (dst && n >= size))
++    return EILSEQ;
++  *count = n + 1;
++  return 0;
++}
++
++static int xp_wcsncpy_s(wchar_t *dst, size_t size, const wchar_t *src,
++                        size_t count)
++{
++  if(count >= size)
++    return ERANGE;
++  memcpy(dst, src, count * sizeof(wchar_t));
++  dst[count] = 0;
++  return 0;
++}
++
++static int xp_wcscpy_s(wchar_t *dst, size_t size, const wchar_t *src)
++{
++  size_t n = wcslen(src);
++  if(n >= size)
++    return ERANGE;
++  memcpy(dst, src, (n + 1) * sizeof(wchar_t));
++  return 0;
++}
++
++static int xp_freopen_s(FILE **file, const char *filename, const char *mode,
++                        FILE *stream)
++{
++  *file = freopen(filename, mode, stream);
++  return *file ? 0 : errno;
++}
++
++#define mbstowcs_s xp_mbstowcs_s
++#define wcstombs_s xp_wcstombs_s
++#define wcsncpy_s  xp_wcsncpy_s
++#define wcscpy_s   xp_wcscpy_s
++#define freopen_s  xp_freopen_s
++#endif /* CURL_WINDOWS_XP */
++
+ #ifdef _UNICODE
+ static wchar_t *fn_convert_UTF8_to_wchar(const char *str_utf8)
+ {
+--- a/lib/curlx/winapi.c
++++ b/lib/curlx/winapi.c
+@@ -104,7 +104,23 @@
+   return buf;
+ }
+ 
+-#ifndef WITHOUT_LIBCURL
++#if !defined(WITHOUT_LIBCURL) && defined(CURL_WINDOWS_XP)
++
++/* Windows XP has no BCryptGenRandom(): RtlGenRandom() (advapi32's
++   SystemFunction036) is its system random number generator. */
++#include <ntsecapi.h>
++
++CURLcode curlx_win32_random(unsigned char *entropy, size_t length)
++{
++  memset(entropy, 0, length);
++
++  if(length > 0xffffffffUL || !RtlGenRandom(entropy, (ULONG)length))
++    return CURLE_FAILED_INIT;
++
++  return CURLE_OK;
++}
++
++#elif !defined(WITHOUT_LIBCURL)
+ 
+ #include <bcrypt.h>
+ #ifndef STATUS_SUCCESS
+--- a/lib/easy_lock.h
++++ b/lib/easy_lock.h
+@@ -27,7 +27,7 @@
+ 
+ #define GLOBAL_INIT_IS_THREADSAFE
+ 
+-#ifdef _WIN32
++#if defined(_WIN32) && !defined(CURL_WINDOWS_XP)
+ 
+ #define curl_simple_lock      SRWLOCK
+ #define CURL_SIMPLE_LOCK_INIT SRWLOCK_INIT

@@ -150,9 +150,10 @@ The native file `scripts/winxp-i686.ini` is the whole configuration:
 - `-Dsdl=sdl2 -Dcrypto=mbedtls -Dfontconfig=disabled`,
   without AVIF, spell checking and WebAssembly (WAMR has no 32-bit x86 Windows build).
 - Every library from its subproject, built for XP and linked
-  statically (`force_fallback_for`): SDL2, Mbed TLS, and from
-  WrapDB curl, FreeType, HarfBuzz, FriBidi, SQLite, zlib, Brotli, zstd
-  and libpsl (curl's, for its cookie engine). libgcc, libstdc++ and
+  statically (`force_fallback_for`): SDL2, Mbed TLS, curl, FreeType,
+  HarfBuzz, FriBidi, SQLite, zlib, Brotli, zstd and libpsl (curl's, for
+  its cookie engine), most with WrapDB's meson ports, kept in
+  `subprojects/packagefiles` where WrapDB has none for the version. libgcc, libstdc++ and
   winpthreads are linked statically too, so `weststar.exe` is the whole
   browser and needs no DLL beside it.
 - HTTPS through curl's Mbed TLS backend (XP's own Schannel has no TLS
@@ -168,9 +169,12 @@ built for it: SQLite (`sqlite3-winxp.patch`: critical sections where it
 now takes slim reader/writer locks, and `GetTickCount`),
 quickjs-ng (`quickjs-ng-winxp.patch`: one-time
 initialisation and condition variables of its own), Mbed TLS (entropy
-from `RtlGenRandom`, where it took `BCryptGenRandom`) and curl
-(`curl-mbedtls.patch`, which adds the Mbed TLS backend to WrapDB's
-port).
+from `RtlGenRandom`, where it took `BCryptGenRandom`) and curl, which
+has required Windows Vista since 8.19 (`curl-winxp.patch`: critical
+sections, a condition variable made of a semaphore, `RtlGenRandom`,
+`gmtime` and the C runtime's functions XP has, and no
+`if_nametoindex`). curl's meson port (`packagefiles/curl`, WrapDB's
+for 8.12 brought to 8.23) adds the Mbed TLS backend.
 
 `scripts/check-xp-imports.py` reads the import tables of the
 executable (and of any DLL given with it) and fails on any DLL or

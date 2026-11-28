@@ -65,6 +65,16 @@ The first Weststar release: Northstar 1.0.27 ported from GTK 4 to SDL3.
   exponent, and fixes to Unicode normalization (a UTF-8 sequence split
   between chunks, the tail of a decomposition after a flush, and
   quadratic time in canonical ordering) and to IDNA's CheckHyphens.
+* Dependencies: curl moves from 8.12.1 to 8.23.0 where it is built from
+  its wrap (the Windows XP build), past the 57 curl advisories that
+  affected 8.12.1, among them a domain cookie set for a public suffix
+  (CVE-2026-82209), a trailing-dot super cookie (CVE-2026-8924), HSTS
+  responses that erased or shortened stored entries (CVE-2026-87863,
+  CVE-2026-87862), credentials leaked to an HTTP proxy
+  (CVE-2026-86414) and wrong connection reuse. curl has needed Windows
+  Vista since 8.19: `curl-winxp.patch` builds it for XP again, and
+  WrapDB's meson port of 8.12.1 is brought to 8.23 in
+  `subprojects/packagefiles/curl`, with the Mbed TLS backend.
 * Removed: WebGL, `<video>`, Media Source Extensions, camera capture,
   Northstar's packaging, and, for now, printing and PDF export
   (`--export=pdf:`).
