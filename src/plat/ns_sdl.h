@@ -638,6 +638,9 @@ static inline bool ns_sdl2_FlushAudioStream(SDL_AudioStream *s)
 { return SDL_AudioStreamFlush(s) == 0; }
 #define SDL_PutAudioStreamData ns_sdl2_PutAudioStreamData
 #define SDL_FlushAudioStream ns_sdl2_FlushAudioStream
+static inline bool ns_sdl2_ClearAudioStream(SDL_AudioStream *s)
+{ SDL_AudioStreamClear(s); return true; }
+#define SDL_ClearAudioStream ns_sdl2_ClearAudioStream
 #define SDL_GetAudioStreamData SDL_AudioStreamGet
 #define SDL_GetAudioStreamAvailable SDL_AudioStreamAvailable
 
