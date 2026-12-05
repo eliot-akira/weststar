@@ -420,12 +420,8 @@ bool ns_sdl2_ShowCursor(bool show);
 #define SDL_ShowCursor() ns_sdl2_ShowCursor(true)
 #define SDL_HideCursor() ns_sdl2_ShowCursor(false)
 /* SDL2's relative mouse mode is for the window with the mouse's focus. */
-static inline bool
-ns_sdl2_SetWindowRelativeMouseMode(SDL_Window *window, bool on)
-{
-    (void)window;
-    return SDL_SetRelativeMouseMode(on ? SDL_TRUE : SDL_FALSE) == 0;
-}
+static inline bool ns_sdl2_SetWindowRelativeMouseMode(SDL_Window *window, bool on)
+{ (void)window; return SDL_SetRelativeMouseMode(on ? SDL_TRUE : SDL_FALSE) == 0; }
 #define SDL_SetWindowRelativeMouseMode ns_sdl2_SetWindowRelativeMouseMode
 
 /* SDL2's text input is on or off for the whole program. */
@@ -640,10 +636,10 @@ static inline bool ns_sdl2_PutAudioStreamData(SDL_AudioStream *s,
 { return SDL_AudioStreamPut(s, buf, len) == 0; }
 static inline bool ns_sdl2_FlushAudioStream(SDL_AudioStream *s)
 { return SDL_AudioStreamFlush(s) == 0; }
-static inline bool ns_sdl2_ClearAudioStream(SDL_AudioStream *s)
-{ SDL_AudioStreamClear(s); return true; }
 #define SDL_PutAudioStreamData ns_sdl2_PutAudioStreamData
 #define SDL_FlushAudioStream ns_sdl2_FlushAudioStream
+static inline bool ns_sdl2_ClearAudioStream(SDL_AudioStream *s)
+{ SDL_AudioStreamClear(s); return true; }
 #define SDL_ClearAudioStream ns_sdl2_ClearAudioStream
 #define SDL_GetAudioStreamData SDL_AudioStreamGet
 #define SDL_GetAudioStreamAvailable SDL_AudioStreamAvailable
