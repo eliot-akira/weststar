@@ -37,9 +37,9 @@ import os
 import sys
 import urllib.request
 
-PSL_COMMIT = 'a2d308560551fc115bc1ffcac4f68992748012c4'
-PSL_DATE = '2026-11-28'
-PSL_SHA256 = 'af287ecae41a1df72363c1877cf99ce9499df5d1bbbb96d32cdb1c555fc3891a'
+PSL_COMMIT = '6337af6d6145cc2cc6fb0c4b85bd51c56ce552fd'
+PSL_DATE = '2026-12-05'
+PSL_SHA256 = '2cdbffb9b19f1839aee821fda8762d00aae96184158ccbc0609bb73a4efdf531'
 PSL_URL = ('https://raw.githubusercontent.com/publicsuffix/list/'
            + PSL_COMMIT + '/public_suffix_list.dat')
 
