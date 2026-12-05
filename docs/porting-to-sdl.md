@@ -16,13 +16,15 @@ response protocol with the engine thread (`page_session.c`).
 So the shell goes first, and Cairo after it:
 
 1. **Import and rebrand.** Done.
-2. **Remove WebGL, WebGPU and video.** Done; WebGL has since come back
-   (see [webgl.md](webgl.md)). WebGL needed an offscreen OpenGL
-   context and the glslang validator; video needed GStreamer, Media
-   Foundation, dav1d, libvpx and OpenH264, plus the video layer the GTK
-   view composited under each frame. Both come out with their build
-   options. WebGPU was never in Northstar. `<audio>` stays: it already
-   plays through SDL3.
+2. **Remove WebGL, WebGPU and video.** Done, and both have since come
+   back: WebGL (see [webgl.md](webgl.md)) over an offscreen OpenGL
+   context with the glslang validator, and `<video>` with Media Source
+   Extensions over Media Foundation on Windows and dav1d, libvpx and
+   OpenH264 elsewhere. Northstar's GStreamer backend stays out, because
+   GStreamer is built on GLib; so does the video layer the GTK view
+   composited under each frame, so the engine paints each picture into
+   the page. WebGPU was never in Northstar. `<audio>` stayed throughout:
+   it already played through SDL3.
 3. **SDL3 shell.** Done. `src/sdl/` replaces `src/gtk/`. The engine
    thread (`enginethread.c`) and the page session are unchanged; the SDL
    view (`pageview.c`) posts the same requests (`REQ_LOAD`, `REQ_RENDER`,
@@ -776,10 +778,10 @@ scale when a `scale()` animation enlarges it.
 | GTK file dialogs (Save Page, Save as PNG) | `SDL_ShowSaveFileDialog` |
 | Developer tools window | not yet |
 | WebGL (`webgl.c`, `glctx.c`, `glsl_validate.c`) | removed with the GTK shell, then brought back as it was: it never drew through GTK, only into an offscreen context of its own (WGL, EGL or CGL) read back into the canvas |
-| Video (`video.c`, `av1.c`, `vp9.c`, `h264.c`, `avc.c`, `yuv.c`, `gstvideo.c`, `mfvideo.c`, `videodec.c`, `videoworker.c`, `videolayer.c`) | removed: a `<video>` fails with `MEDIA_ERR_SRC_NOT_SUPPORTED` and paints as a dark box with its controls; `canPlayType` answers `""` for every video type |
-| Media Source Extensions (`mse.c`, `mp4.c`, `webm.c`, `progressive.c`, `js_mse.c`) and its AAC/Opus decoders (`audiodec.c`, `src/audio/aac.c`) | removed: `MediaSource` and `SourceBuffer` are undefined |
-| Camera capture (V4L2 enumeration in `camera.c`) | removed: `getUserMedia({video})` rejects with `NotFoundError` and `enumerateDevices()` lists nothing; the per-site permission in `camera.c` stays for the (silent) microphone track |
-| The `video_layers` of `ns_page_frame`, `ns_page_session_set_video_layers` and the video compositing in the view | removed |
+| Video (`video.c`, `av1.c`, `vp9.c`, `h264.c`, `avc.c`, `yuv.c`, `mfvideo.c`, `videodec.c`, `videoworker.c`, `videolayer.c`) | removed with the GTK shell, then brought back over nscore and the platform layer; `gstvideo.c` is not, because GStreamer is built on GLib |
+| Media Source Extensions (`mse.c`, `mp4.c`, `webm.c`, `progressive.c`, `js_mse.c`) and its AAC/Opus decoders (`audiodec.c`, `src/audio/aac.c`) | removed, then brought back as they were |
+| Camera capture (V4L2 enumeration in `camera.c`) | removed, then brought back as it was: a list of cameras on Linux and the per-site permission; no pictures |
+| The `video_layers` of `ns_page_frame`, `ns_page_session_set_video_layers` and the video compositing in the view | the session's side is back but no view turns it on: the engine paints each picture into the page |
 | Packaging (Debian, RPM, Arch, MSIX, npm, AppImage) and release CI | packages removed, to be redone for Weststar; release CI redone as `.github/workflows/release.yml` (Windows and Windows XP zips, a portable Linux tarball, the source tarball; see "Releasing" in building.md) |
 
 ## Names

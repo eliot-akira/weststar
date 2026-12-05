@@ -723,6 +723,7 @@ G_DEFINE_AUTO_CLEANUP_FREE_FUNC(GStrv, ns_strfreev, NULL)
 #define g_bytes_get_size ns_bytes_get_size
 #define g_bytes_hash ns_bytes_hash
 #define g_bytes_new ns_bytes_new
+#define g_bytes_new_from_bytes ns_bytes_new_from_bytes
 #define g_bytes_new_static ns_bytes_new_static
 #define g_bytes_new_take ns_bytes_new_take
 #define g_bytes_new_with_free_func ns_bytes_new_with_free_func

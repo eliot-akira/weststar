@@ -68,9 +68,9 @@ Windows XP build.
 What is deliberately **not** in Weststar 1.0:
 
 - **WebGPU.** WebGL 1 and 2 are there (see [docs/webgl.md](docs/webgl.md)).
-- **`<video>`**, Media Source Extensions and camera capture. A `<video>`
-  shows a dark box with its controls; `<audio>` still plays through SDL's
-  audio device.
+- **A live camera picture.** `<video>` and Media Source Extensions are
+  there (YouTube plays), and `getUserMedia()` asks for permission and
+  lists the cameras on Linux, but its video track carries no pictures.
 - **Printing and PDF export** (`--export=pdf:`), removed with Cairo; they
   will come back without it.
 - **Tabs.** Each page opens in a window of its own (Ctrl+N).
