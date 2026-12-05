@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>video: containers and decoders</title>
+<!-- One second of a 64x36 test pattern in each format. Each line reports the
+     size the demuxer read and whether a first picture was decoded:
+     MPEG-1 is always built (pl_mpeg); VP9 and AV1 need libvpx and dav1d,
+     or Media Foundation's extensions on Windows. A headless run calls the page
+     settled before the files are read, so give it --act="wait 1500". -->
+<pre id="out"></pre>
+<script>
+var out = document.getElementById('out');
+out.textContent = 'MediaSource=' + typeof MediaSource + '\n';
+[['mpeg1', 'video-mpeg1.mpg'], ['vp9', 'video-vp9.webm'], ['av1', 'video-av1.mp4']]
+.forEach(function (c) {
+    var v = document.createElement('video');
+    v.muted = true;
+    v.addEventListener('canplay', function () {
+        out.textContent += c[0] + ' ' + v.videoWidth + 'x' + v.videoHeight +
+            ' duration=' + Math.round(v.duration) + ' picture=' + (v.readyState >= 2) + '\n';
+    });
+    v.addEventListener('error', function () {
+        out.textContent += c[0] + ' error\n';
+    });
+    v.src = c[1];
+    document.body.appendChild(v);
+});
+</script>

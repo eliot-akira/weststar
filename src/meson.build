@@ -148,6 +148,23 @@ northstar_engine_sources = files(
   'smil.c',
   'svg.c',
   'task.c',
+  'video.c',
+  'av1.c',
+  'mse.c',
+  'progressive.c',
+  'mp4.c',
+  'webm.c',
+  'yuv.c',
+  'vp9.c',
+  'avc.c',
+  'h264.c',
+  'videodec.c',
+  'mfvideo.c',
+  'videoworker.c',
+  'videolayer.c',
+  'audiodec.c',
+  'audio/aac.c',
+  'js_mse.c',
   'image_ico.c',
   'image_wuffs.c',
   'idb.c',
@@ -270,12 +287,20 @@ northstar_deps = [
   libbrotlidec,
   libzstd,
   libseccomp,
+  libdav1d,
+  libvpx,
+  libopenh264,
+  libopus,
   libavif,
   libenchant,
   libfontconfig,
   libfreetype,
   webgl_deps,
 ]
+if have_media_foundation
+  northstar_deps += [libmfuuid, libole32]
+endif
+
 northstar_win_subsystem = host_system == 'windows' ? 'windows' : 'console'
 
 northstar_link_args = []

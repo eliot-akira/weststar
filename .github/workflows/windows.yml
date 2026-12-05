@@ -98,6 +98,9 @@ jobs:
             mingw-w64-ucrt-x86_64-libavif
             mingw-w64-ucrt-x86_64-libepoxy
             mingw-w64-ucrt-x86_64-glslang
+            mingw-w64-ucrt-x86_64-dav1d
+            mingw-w64-ucrt-x86_64-libvpx
+            mingw-w64-ucrt-x86_64-opus
             mingw-w64-ucrt-x86_64-opusfile
             mingw-w64-ucrt-x86_64-libvorbis
 
@@ -210,6 +213,20 @@ jobs:
           ./builddir/src/sdl/weststar.exe --headless --dump=text about:start > about.txt
           head -3 about.txt
           grep -q 'Search duckduckgo.com' about.txt
+
+      - name: Headless video smoke (MPEG-1, VP9 and AV1)
+        run: |
+          set -o pipefail
+          # NS_VIDEO_DECODER=native: the runner has no AV1 or VP9 Video
+          # Extensions for Media Foundation, so use dav1d and libvpx.
+          NS_VIDEO_DECODER=native ./builddir/src/sdl/weststar.exe --headless \
+            --dump=text --settle-ms=300 --act="wait 1500" \
+            data/fixtures/video.html > video.txt
+          cat video.txt
+          grep -q 'MediaSource=function' video.txt
+          grep -q 'mpeg1 64x36 duration=1 picture=true' video.txt
+          grep -q 'vp9 64x36 duration=1 picture=true' video.txt
+          grep -q 'av1 64x36 duration=1 picture=true' video.txt
 
       - name: Headless JavaScript smoke
         run: |

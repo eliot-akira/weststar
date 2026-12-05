@@ -9,6 +9,18 @@ Weststar SDL Browser 1.0.1:
   shader checked by glslang before the driver sees it. Built where
   libepoxy and glslang are installed (`-Dwebgl`); *Enable WebGL* on
   `about:settings` and `NS_NO_WEBGL=1` turn it off. See docs/webgl.md.
+* `<video>` and Media Source Extensions are back, so YouTube plays:
+  MP4, WebM and MPEG-1 files and MSE streams, with AAC and Opus sound,
+  decoded by Media Foundation on Windows and by dav1d (AV1), libvpx
+  (VP9, VP8) and OpenH264 (H.264) elsewhere, each built where its
+  library is installed (`-Dav1`, `-Dvp9`, `-Dh264`,
+  `-Dmediafoundation`). `NS_VIDEO_DECODER=native` uses the libraries on
+  Windows too. Northstar's GStreamer backend is not brought over,
+  because GStreamer is built on GLib, and the engine paints each picture
+  into the page rather than handing it to the view as a layer.
+* `getUserMedia()` lists the cameras on Linux again (V4L2) after its
+  permission prompt. As in Northstar, the video track carries no
+  pictures.
 * Pointer lock: `requestPointerLock()` now takes the mouse. The cursor
   is hidden, `mousemove` and `pointermove` carry the mouse's own motion
   in `movementX`/`movementY` however far it goes, and Escape or leaving
