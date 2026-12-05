@@ -2854,7 +2854,7 @@
                 let i = 0;
                 for await (const v of items) {
                     if (i > Number.MAX_SAFE_INTEGER) {
-                        throw TypeError(tooLongErrorMessage);
+                        throw new TypeError('Exceeded Number.MAX_SAFE_INTEGER');
                     } else if (mapfn) {
                         result[i] = await mapfn.call(thisArg, v, i);
                     } else {
@@ -2872,7 +2872,7 @@
                 let i = 0;
                 while (i < length) {
                     if (i > Number.MAX_SAFE_INTEGER) {
-                        throw TypeError(tooLongErrorMessage);
+                        throw new TypeError('Exceeded Number.MAX_SAFE_INTEGER');
                     }
                     const v = await items[i];
                     if (mapfn) {
