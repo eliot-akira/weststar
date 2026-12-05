@@ -2,6 +2,27 @@ Changelog:
 =========
 Significant changes in each release:
 
+Weststar SDL Browser 1.0.1:
+===========================
+* Dependencies: lexbor moves to master `7f9812f`, 18 commits after
+  `b2ca101`: integer overflows in its array and object pool sizes, a
+  tokenizer that freed tables it did not create, and URL parser fixes
+  (reads of freed memory in the search and hash setters, IPv4 numbers
+  above 2^32, Windows drive letters).
+* Dependencies: quickjs-ng moves to master `6ec2310`, 31 commits after
+  `dce8c0b`: string, Map, Set and shape hashes are keyed and seeded from
+  the system's entropy, and leaks and wrong error types are fixed.
+  `quickjs-ng-test262.patch` is brought to the new source; the other
+  patches apply as they were.
+* Dependencies: the original QuickJS (`-Djs_engine=quickjs`) moves to
+  master `1febd3c`, 39 commits after `e585640`: overflow checks on array
+  allocations, stack checks, a use-after-free of a message port, and a
+  rewritten Map and Set.
+* Dependencies: Nuklear `4a6686d` (a change to its menus, which the
+  chrome does not use), and the Public Suffix List of 2026-12-05.
+* Build: zstd 1.6.0 is built with WrapDB's port, which now exists; the
+  copy in `subprojects/packagefiles/zstd` is gone.
+
 Weststar SDL Browser 1.0.0:
 ===========================
 The first Weststar release: Northstar 1.0.27 ported from GTK 4, Cairo,
