@@ -2824,6 +2824,69 @@
         });
     }
 
+    if (typeof Array.fromAsync !== 'function') {
+        function isConstructor (obj) {
+            if (obj != null) {
+                const prox = new Proxy(obj, {
+                    construct () {
+                        return prox;
+                    },
+                });
+                try {
+                    new prox;
+                    return true;
+                } catch (err) {
+                    return false;
+                }
+            } else {
+                return false;
+            }
+        }
+        Array.fromAsync = async function (items, mapfn, thisArg) {
+            const itemsAreIterable = (
+                Symbol.asyncIterator in items ||
+                Symbol.iterator in items
+            );
+            if (itemsAreIterable) {
+                const result = isConstructor(this)
+                    ? new this
+                    : Array(0);
+                let i = 0;
+                for await (const v of items) {
+                    if (i > Number.MAX_SAFE_INTEGER) {
+                        throw TypeError(tooLongErrorMessage);
+                    } else if (mapfn) {
+                        result[i] = await mapfn.call(thisArg, v, i);
+                    } else {
+                        result[i] = v;
+                    }
+                    i++;
+                }
+                result.length = i;
+                return result;
+            } else {
+                const { length } = items;
+                const result = isConstructor(this)
+                    ? new this(length)
+                    : Array(length);
+                let i = 0;
+                while (i < length) {
+                    if (i > Number.MAX_SAFE_INTEGER) {
+                        throw TypeError(tooLongErrorMessage);
+                    }
+                    const v = await items[i];
+                    if (mapfn) {
+                        result[i] = await mapfn.call(thisArg, v, i);
+                    } else {
+                        result[i] = v;
+                    }
+                    i++;
+                }
+                result.length = i;
+                return result;
+            }
+        };
+    }
     if (typeof Object.groupBy !== 'function') {
         Object.groupBy = function (iter, keyFn) {
             var out = Object.create(null);
