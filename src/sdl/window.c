@@ -694,6 +694,10 @@ on_view(NsPageView *v, NsViewEvent evt, const char *text, gpointer user_data)
             g_strfreev(parts);
         }
         break;
+    case NS_VIEW_EVT_POINTER_LOCK:
+        /* SDL hides the cursor and reports the mouse's motion alone. */
+        SDL_SetWindowRelativeMouseMode(w->win, text != NULL);
+        break;
     case NS_VIEW_EVT_CURSOR:
         set_cursor(w, text);
         break;
@@ -1337,6 +1341,12 @@ window_event(NsWindow *w, const SDL_Event *ev)
         ns_page_view_mouse_leave(w->view);
         return;
     case SDL_EVENT_MOUSE_MOTION: {
+        if (ns_page_view_pointer_locked(w->view)) {
+            ns_page_view_mouse_rel(w->view,
+                                   (float)(ev->motion.xrel * w->density),
+                                   (float)(ev->motion.yrel * w->density));
+            return;
+        }
         feed_nk(w, ev);
         float x = ev->motion.x * u, y = ev->motion.y * u;
         gboolean chrome = over_chrome(w, x, y);

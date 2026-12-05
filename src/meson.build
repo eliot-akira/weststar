@@ -237,6 +237,9 @@ if not have_system_fontconfig
   northstar_engine_sources += nsfc_sources
 endif
 
+# Always compiled: without NS_ENABLE_WEBGL they reduce to stubs.
+northstar_engine_sources += files('webgl.c', 'glctx.c', 'glsl_validate.c')
+
 northstar_win_resources = []
 if host_system == 'windows'
   windows = import('windows')
@@ -271,6 +274,7 @@ northstar_deps = [
   libenchant,
   libfontconfig,
   libfreetype,
+  webgl_deps,
 ]
 northstar_win_subsystem = host_system == 'windows' ? 'windows' : 'console'
 

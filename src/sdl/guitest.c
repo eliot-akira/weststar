@@ -1,8 +1,11 @@
 /* Weststar SDL Browser — a scripted GUI test driver, for comparing what the window shows.
  * NS_GUI_TEST names a script, one command a line:
  *   wait MS        let the browser run for MS milliseconds
- *   key NAME       press and release PageDown, PageUp, End, Home, Down, Up or Space
+ *   key NAME       press and release PageDown, PageUp, End, Home, Down, Up, Left,
+ *                  Right, Space, Return, Escape, or a letter or digit
  *   wheel N        turn the mouse wheel N notches over the page (down if positive)
+ *   click X Y      move the pointer to X,Y in the window and click the left button
+ *   rel DX DY      move the mouse by DX,DY without a position, as a locked pointer does
  *   shot NAME      write the next frame the window shows to NAME.bmp beside the script
  *   quit           close the browser
  * It is a tool for tests (layers against NS_LAYERS=0, say), driven through SDL's
@@ -64,6 +67,43 @@ push_wheel(int notches)
     SDL_PushEvent(&e);
 }
 
+static void
+push_click(float x, float y)
+{
+    SDL_Event e;
+    SDL_zero(e);
+    e.type = SDL_EVENT_MOUSE_MOTION;
+    e.motion.windowID = SDL_GetWindowID(g_test.window);
+    e.motion.x = x;
+    e.motion.y = y;
+    SDL_PushEvent(&e);
+    SDL_zero(e);
+    e.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+    e.button.windowID = SDL_GetWindowID(g_test.window);
+    e.button.button = SDL_BUTTON_LEFT;
+    e.button.down = true;
+    e.button.clicks = 1;
+    e.button.x = x;
+    e.button.y = y;
+    SDL_PushEvent(&e);
+    e.type = SDL_EVENT_MOUSE_BUTTON_UP;
+    e.button.down = false;
+    SDL_PushEvent(&e);
+}
+
+static void
+push_rel(float dx, float dy)
+{
+    SDL_Event e;
+    SDL_zero(e);
+    e.type = SDL_EVENT_MOUSE_MOTION;
+    e.motion.windowID = SDL_GetWindowID(g_test.window);
+    SDL_GetMouseState(&e.motion.x, &e.motion.y);
+    e.motion.xrel = dx;
+    e.motion.yrel = dy;
+    SDL_PushEvent(&e);
+}
+
 /* Asks for a frame: the window draws itself again when exposed. */
 static void
 push_expose(void)
@@ -86,7 +126,11 @@ static const struct {
     { "Home",     SDLK_HOME,     SDL_SCANCODE_HOME },
     { "Down",     SDLK_DOWN,     SDL_SCANCODE_DOWN },
     { "Up",       SDLK_UP,       SDL_SCANCODE_UP },
+    { "Left",     SDLK_LEFT,     SDL_SCANCODE_LEFT },
+    { "Right",    SDLK_RIGHT,    SDL_SCANCODE_RIGHT },
     { "Space",    SDLK_SPACE,    SDL_SCANCODE_SPACE },
+    { "Return",   SDLK_RETURN,   SDL_SCANCODE_RETURN },
+    { "Escape",   SDLK_ESCAPE,   SDL_SCANCODE_ESCAPE },
 };
 
 /* Runs commands until one has to wait: for time to pass or a shot. */
@@ -121,6 +165,27 @@ step(void *data)
             for (gsize i = 0; i < G_N_ELEMENTS(keys); i++)
                 if (strcmp(keys[i].name, name) == 0)
                     push_key(keys[i].key, keys[i].scancode);
+            if (name[0] && !name[1] && g_ascii_isalnum(name[0])) {
+                char c = g_ascii_tolower(name[0]);
+                SDL_Scancode sc = c >= 'a' ? SDL_SCANCODE_A + (c - 'a')
+                                : c == '0' ? SDL_SCANCODE_0
+                                : SDL_SCANCODE_1 + (c - '1');
+                push_key((SDL_Keycode)c, sc);
+            }
+            continue;
+        }
+        if (g_str_has_prefix(cmd, "rel ")) {
+            char *end = NULL;
+            double dx = g_ascii_strtod(cmd + 4, &end);
+            double dy = g_ascii_strtod(end, NULL);
+            push_rel((float)dx, (float)dy);
+            continue;
+        }
+        if (g_str_has_prefix(cmd, "click ")) {
+            char *end = NULL;
+            double x = g_ascii_strtod(cmd + 6, &end);
+            double y = g_ascii_strtod(end, NULL);
+            push_click((float)x, (float)y);
             continue;
         }
         if (strcmp(cmd, "quit") == 0) {

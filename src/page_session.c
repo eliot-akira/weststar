@@ -1063,6 +1063,30 @@ ns_page_session_hover(ns_page_session *s, int x, int y, char **out_href,
     return changed > 0 ? 1 : 0;
 }
 
+int
+ns_page_session_pointer_locked(ns_page_session *s)
+{
+    return s && s->cur && ns_browser_pointer_locked(s->cur);
+}
+
+int
+ns_page_session_pointer_lock_move(ns_page_session *s, int dx, int dy)
+{
+    if (!s || !s->cur)
+        return -1;
+    int changed = ns_browser_pointer_lock_move(s->cur, dx, dy);
+    if (changed > 0)
+        s->frame_valid = 0;
+    return changed > 0 ? 1 : 0;
+}
+
+void
+ns_page_session_exit_pointer_lock(ns_page_session *s)
+{
+    if (s && s->cur)
+        ns_browser_exit_pointer_lock(s->cur);
+}
+
 /* Sends a pointer press; returns any navigation href, stashing a form POST body. */
 char *
 ns_page_session_click(ns_page_session *s, int x, int y, int mods)

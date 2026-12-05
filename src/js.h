@@ -238,6 +238,9 @@ void     ns_js_fire_page_transition(ns_js *js, const char *type,
 gfx_surface_t *ns_js_canvas_surface(ns_js *js, const ns_node *n);
 
 void ns_js_request_repaint(ns_js *js);
+const ns_node *ns_js_pointer_lock_node(ns_js *js);
+void ns_js_exit_pointer_lock(ns_js *js);
+void ns_js_set_lock_movement(ns_js *js, gboolean set, int dx, int dy);
 void ns_js_request_repaint_node(ns_js *js, const ns_node *node);
 
 struct ns_image_cache;

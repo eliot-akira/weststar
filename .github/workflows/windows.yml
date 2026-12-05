@@ -96,6 +96,8 @@ jobs:
             mingw-w64-ucrt-x86_64-brotli
             mingw-w64-ucrt-x86_64-zstd
             mingw-w64-ucrt-x86_64-libavif
+            mingw-w64-ucrt-x86_64-libepoxy
+            mingw-w64-ucrt-x86_64-glslang
             mingw-w64-ucrt-x86_64-opusfile
             mingw-w64-ucrt-x86_64-libvorbis
 

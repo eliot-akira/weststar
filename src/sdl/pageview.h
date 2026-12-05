@@ -22,6 +22,7 @@ typedef enum {
     NS_VIEW_EVT_DOWNLOAD,     /* "url\tsuggested-name" */
     NS_VIEW_EVT_ZOOM,         /* percent */
     NS_VIEW_EVT_CURSOR,       /* CSS cursor name, NULL for the default */
+    NS_VIEW_EVT_POINTER_LOCK, /* "1" when the page locks the pointer, NULL when it lets go */
     NS_VIEW_EVT_CONTEXT_MENU, /* link under the pointer, or NULL */
     NS_VIEW_EVT_FIND,         /* "current/total", "" or "none" */
     NS_VIEW_EVT_REDRAW,       /* the page area has new pixels */
@@ -54,6 +55,11 @@ void     ns_page_view_mouse_up(NsPageView *view, float x, float y,
 void     ns_page_view_mouse_move(NsPageView *view, float x, float y,
                                  gboolean left_held);
 void     ns_page_view_mouse_leave(NsPageView *view);
+/* Pointer lock (Element.requestPointerLock()): while the page holds it the
+ * window reports the mouse's relative motion here instead of its position. */
+gboolean ns_page_view_pointer_locked(NsPageView *view);
+void     ns_page_view_mouse_rel(NsPageView *view, float dx, float dy);
+void     ns_page_view_exit_pointer_lock(NsPageView *view);
 void     ns_page_view_wheel(NsPageView *view, float dx, float dy,
                             SDL_Keymod mod);
 /* TRUE when the page took the key. */

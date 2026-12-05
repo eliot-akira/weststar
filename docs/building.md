@@ -56,7 +56,8 @@ on-screen spell-checking (`-Dspellcheck`; Enchant is built on GLib and
 brings it along), `libopusfile-dev` / `libvorbis-dev` for native
 Ogg Opus/Vorbis decode in the audio mixer, `libthai-dev` for Thai word
 breaking, and `libbrotli-dev` and `libzstd-dev` for Brotli and zstd
-`Content-Encoding`. The build works without them.
+`Content-Encoding`, and `libepoxy-dev` and `glslang-dev` for WebGL
+(`libepoxy` and `glslang` in MSYS2). The build works without them.
 
 ### Installing SDL3 from source
 
@@ -384,6 +385,7 @@ once (`apt install ccache` / `dnf install ccache`). Optionally use the
 | `bundled_fonts` | `auto` | Compile fallback fonts into the browser for nsfc: DejaVu Sans, Sans Bold, Serif and Sans Mono 2.37, about 2.1 MB, fetched from the release pinned in `subprojects/dejavu-fonts.wrap` (Bitstream Vera licence, in `THIRD-PARTY-LICENSES.md`). They are used only where the system has no font of the kind a page asks for, or none with its characters, so a portable build still draws text on a system with few or no fonts. `auto` builds them in wherever nsfc is built, and leaves them out (they would never be used) where the system's fontconfig is; `disabled` leaves them out; `enabled` requires them, and fails with the system's fontconfig. `NS_NO_SYSTEM_FONTS=1` in the environment hides the system's fonts from nsfc, to see the bundled ones alone. |
 | `ca_bundle` | empty | A file of CA certificates in PEM format, such as [Mozilla's set from curl.se](https://curl.se/docs/caextract.html), to compile into the browser as its own trust store for HTTPS. It is used where the system has no certificate file, and wherever the environment has `NS_CA_BUNDLE=builtin`, for a system whose own root certificates are too old. (`NS_CA_BUNDLE` may also name a certificate file to use, in any build.) The certificates are as old as the build: a browser built this way needs rebuilding to learn of new ones. |
 | `spellcheck` | `auto` | Spell checking in editable text through Enchant 2. `auto` builds it where Enchant is installed; `enabled` requires it; `disabled` leaves it out. The browser itself uses no GLib, but the system's Enchant is built on GLib and loads it for itself: the browser hands Enchant only C strings and includes no GLib header. |
+| `webgl` | `auto` | WebGL 1 and 2 over an offscreen OpenGL context through libepoxy, with every shader checked by glslang first. `auto` builds it where both are installed; `enabled` requires them; `disabled` leaves it out, and `getContext("webgl")` returns `null`. See [webgl.md](webgl.md). |
 | `avif` | `auto` | Decode AVIF through libavif. Disabling drops a full AV1 decoder; AVIF images then fail to decode. |
 | `pdfjs` | `auto` | The PDF viewer, built on PDF.js and embedded at build time. `auto` builds it when PDF.js is available; `enabled` makes PDF.js a required dependency, so the build fails without it; `disabled` leaves the viewer out, and a PDF shows a link to the file. |
 | `pdfjs_dir` | *(empty)* | Directory of an installed PDF.js to use instead of the pinned release, such as Arch's `/usr/share/pdf.js`. See below. |

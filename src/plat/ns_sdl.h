@@ -419,6 +419,9 @@ Uint32 ns_sdl2_GetMouseState(float *x, float *y);
 bool ns_sdl2_ShowCursor(bool show);
 #define SDL_ShowCursor() ns_sdl2_ShowCursor(true)
 #define SDL_HideCursor() ns_sdl2_ShowCursor(false)
+/* SDL2's relative mouse mode is for the window with the mouse's focus. */
+#define SDL_SetWindowRelativeMouseMode(window, on) \
+    ((void)(window), SDL_SetRelativeMouseMode((on) ? SDL_TRUE : SDL_FALSE) == 0)
 
 /* SDL2's text input is on or off for the whole program. */
 static inline bool ns_sdl2_StartTextInput(SDL_Window *window)
