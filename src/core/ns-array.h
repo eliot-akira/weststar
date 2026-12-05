@@ -108,6 +108,9 @@ NsGBytes *ns_bytes_new_take(void *data, size_t size);
 NsGBytes *ns_bytes_new_static(const void *data, size_t size);
 NsGBytes *ns_bytes_new_with_free_func(const void *data, size_t size,
                                      NsDestroyNotify free_func, void *user_data);
+/* `length` bytes of `bytes` from `offset`, sharing its memory and keeping it
+ * alive (g_bytes_new_from_bytes). */
+NsGBytes *ns_bytes_new_from_bytes(NsGBytes *bytes, size_t offset, size_t length);
 NsGBytes *ns_bytes_ref(NsGBytes *bytes);
 void ns_bytes_unref(NsGBytes *bytes);
 const void *ns_bytes_get_data(NsGBytes *bytes, size_t *size);

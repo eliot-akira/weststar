@@ -61,7 +61,9 @@ jobs:
             libfreetype-dev libsqlite3-dev libseccomp-dev \
             libglib2.0-dev zlib1g-dev libbrotli-dev libzstd-dev \
             libopusfile-dev libvorbis-dev xvfb xauth fonts-dejavu-core \
-            libsdl2-dev libpsl-dev libthai-dev libenchant-2-dev             libepoxy-dev glslang-dev libegl1 libgl1-mesa-dri
+            libsdl2-dev libpsl-dev libthai-dev libenchant-2-dev \
+            libepoxy-dev glslang-dev libegl1 libgl1-mesa-dri \
+            libdav1d-dev libvpx-dev libopenh264-dev libopus-dev
 
       - name: Configure and build
         run: |
@@ -220,14 +222,18 @@ jobs:
           grep 'text lines' pitch.txt
           awk '/text lines/ { split($5, r, /\.\./); n = $3 + 0; t = r[1] + 0; b = r[2] + 0; ok = (n == 600 && t >= -1 && t <= 4 && b >= 13676 && b <= 13681) } END { exit !ok }' pitch.txt
 
-      - name: No WebGL, no video
+      - name: Headless video smoke (MPEG-1, VP9 and AV1)
         run: |
           set -o pipefail
+          # A one-second clip in each format: the demuxer reads its size
+          # and length, and the decoder gives a first picture.
           ./builddir/src/sdl/weststar --headless --dump=text --settle-ms=300 \
-            'data:text/html,<p id="a"></p><script>var c=document.createElement("canvas");document.getElementById("a").textContent="gl="+c.getContext("webgl")+" mp4=["+document.createElement("video").canPlayType("video/mp4")+"] ms="+typeof MediaSource;</script>' \
-            > nofeat.txt
-          cat nofeat.txt
-          grep -q 'gl=null mp4=\[\] ms=undefined' nofeat.txt
+            --act="wait 1500" data/fixtures/video.html > video.txt
+          cat video.txt
+          grep -qx 'MediaSource=function' video.txt
+          grep -qx 'mpeg1 64x36 duration=1 picture=true' video.txt
+          grep -qx 'vp9 64x36 duration=1 picture=true' video.txt
+          grep -qx 'av1 64x36 duration=1 picture=true' video.txt
 
       - name: GUI smoke (SDL window under Xvfb)
         run: |

@@ -262,6 +262,23 @@ if have_ca_bundle
   ca_bundle_file = files(get_option('ca_bundle'))
 endif
 
+libdav1d = dependency('dav1d', version: '>= 1.0.0', required: get_option('av1'))
+have_av1 = libdav1d.found()
+libvpx = dependency('vpx', version: '>= 1.8.0', required: get_option('vp9'))
+have_vp9 = libvpx.found()
+libopenh264 = dependency('openh264', version: '>= 2.0.0', required: get_option('h264'))
+have_h264 = libopenh264.found()
+# Northstar's GStreamer backend is not here: GStreamer is built on GLib,
+# which this browser does not link. Linux decodes with the libraries above.
+# Media Foundation is the default <video> decoder on Windows: the H.264
+# decoder that ships with the system, plus the AV1 and VP9 Video Extensions
+# where installed. mfplat.dll itself is loaded at runtime.
+mf_wanted = get_option('mediafoundation').disable_auto_if(host_system != 'windows')
+libmfuuid = cc.find_library('mfuuid', required: mf_wanted)
+libole32 = cc.find_library('ole32', required: mf_wanted)
+have_media_foundation = libmfuuid.found() and libole32.found() and \
+                        cc.has_header('mftransform.h', required: mf_wanted)
+libopus = dependency('opus', required: false)
 libavif = dependency('libavif', required: get_option('avif'))
 have_avif = libavif.found()
 
@@ -517,6 +534,11 @@ ns_feature_macros = {
   'NS_FC_INTREE=1': not have_system_fontconfig,
   'NS_HAVE_CA_BUNDLE=1': have_ca_bundle,
   'NS_HAVE_FREETYPE=1': libfreetype.found(),
+  'NS_HAVE_AV1': have_av1,
+  'NS_HAVE_VP9': have_vp9,
+  'NS_HAVE_H264': have_h264,
+  'NS_HAVE_MEDIA_FOUNDATION': have_media_foundation,
+  'NS_HAVE_OPUS': libopus.found(),
   'NS_HAVE_AVIF=1': have_avif,
   'NS_ENABLE_WEBGL=1': have_webgl,
   'NS_HAVE_CGL=1': have_webgl and host_system == 'darwin',
@@ -621,6 +643,11 @@ install_data(
 summary({
   'WebAssembly (WAMR)': have_wasm,
   'PDF viewer (PDF.js)': pdfjs_source,
+  'AV1 video (dav1d)': have_av1,
+  'VP9 video (libvpx)': have_vp9,
+  'H.264 video (OpenH264)': have_h264,
+  'Video via Media Foundation': have_media_foundation,
+  'Opus in WebM (libopus)': libopus.found(),
   'AVIF images (libavif)': have_avif,
   'Spell checking (Enchant)': have_enchant,
   'Audio playback (SDL)': have_audio,

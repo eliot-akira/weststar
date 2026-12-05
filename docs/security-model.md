@@ -227,8 +227,9 @@ multiplication, and blur radii are clamped.
 
 Media is attacker-controlled bytes parsed in-process: in-tree MP4, WebM
 and MSE demuxers; MPEG-1/MP2 (pl_mpeg), MP3 (minimp3), in-tree AAC,
-Opus/Vorbis; for video, GStreamer by default on Linux, Media Foundation
-on Windows, and dav1d/libvpx/OpenH264 otherwise (`NS_VIDEO_DECODER`).
+Opus/Vorbis; for video, Media Foundation on Windows and
+dav1d/libvpx/OpenH264 otherwise (`NS_VIDEO_DECODER=native` uses those
+on Windows too).
 Media is fetched through `net.c` under the page's policy, and decoded
 from memory.
 
@@ -248,9 +249,8 @@ from memory.
   `@import`, inline `<style>` and `style=` attributes.
 - **Web fonts are registered process-wide** with fontconfig under the
   page's family name, so one site can affect how another renders it.
-- **Code loaded before the sandbox.** GStreamer plugins (Linux) and Media
-  Foundation DLLs (Windows) load before Landlock/seccomp or the mitigation
-  policies are applied.
+- **Code loaded before the sandbox.** Media Foundation DLLs (Windows)
+  load before the mitigation policies are applied.
 - **Linux read access is wider than needed:** all of `~/.config`,
   `~/.local/share` and `~/.cache` are readable, other applications'
   profiles included.

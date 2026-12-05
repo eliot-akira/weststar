@@ -481,6 +481,500 @@
         });
     }
 
+    function ndMediaTask(fn) {
+        if (typeof queueMicrotask === 'function') queueMicrotask(fn);
+        else setTimeout(fn, 0);
+    }
+
+    function ndMediaEvent(type, target) {
+        var ev;
+        try { ev = new Event(type); } catch (e) { ev = { type: String(type) }; }
+        try {
+            Object.defineProperty(ev, 'target', { configurable: true, value: target });
+            Object.defineProperty(ev, 'currentTarget', { configurable: true, value: target });
+        } catch (e) {
+            ev.target = target;
+            ev.currentTarget = target;
+        }
+        return ev;
+    }
+
+    function ndEventMethods(proto) {
+        proto.addEventListener = function (type, cb) {
+            if (!cb) return;
+            type = String(type);
+            if (!this._listeners) this._listeners = {};
+            if (!this._listeners[type]) this._listeners[type] = [];
+            if (this._listeners[type].indexOf(cb) < 0)
+                this._listeners[type].push(cb);
+        };
+        proto.removeEventListener = function (type, cb) {
+            type = String(type);
+            var list = this._listeners && this._listeners[type];
+            if (!list) return;
+            var i = list.indexOf(cb);
+            if (i >= 0) list.splice(i, 1);
+        };
+        proto.dispatchEvent = function (ev) {
+            if (!ev || !ev.type) return true;
+            return ndFireEvent(this, ev.type, ev);
+        };
+    }
+
+    function ndFireEvent(target, type, ev) {
+        ev = ev || ndMediaEvent(type, target);
+        var handler = target && target['on' + type];
+        if (typeof handler === 'function') {
+            try { handler.call(target, ev); } catch (e) {}
+        }
+        var list = target && target._listeners && target._listeners[type];
+        if (list) {
+            list = list.slice();
+            for (var i = 0; i < list.length; i++) {
+                try {
+                    if (typeof list[i] === 'function') list[i].call(target, ev);
+                    else if (list[i] && typeof list[i].handleEvent === 'function')
+                        list[i].handleEvent(ev);
+                } catch (e) {}
+            }
+        }
+        return true;
+    }
+
+    function ndTimeRanges(start, end) {
+        if (Array.isArray(start)) {
+            this._edges = start.slice(0, start.length - start.length % 2);
+        } else {
+            this._edges = end > start ? [start || 0, end || 0] : [];
+        }
+        this.length = this._edges.length / 2;
+    }
+    function blobPartBytes(data) {
+        if (data instanceof ArrayBuffer) return new Uint8Array(data);
+        if (data && ArrayBuffer.isView(data))
+            return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+        throw new TypeError('appendBuffer expects an ArrayBuffer or an ArrayBufferView');
+    }
+    function ndMseError(name, message) {
+        try {
+            if (typeof global.DOMException === 'function')
+                return new global.DOMException(message || name, name);
+        } catch (e) {}
+        var error = new Error(message || name);
+        error.name = name;
+        return error;
+    }
+    // The index converts as a WebIDL unsigned long: undefined and NaN are
+    // 0 and fractions truncate, so start(undefined) is start(0).
+    function ndTimeRangeAt(ranges, args, edge, method) {
+        if (args.length < 1)
+            throw new TypeError("Failed to execute '" + method +
+                "' on 'TimeRanges': 1 argument required, but only 0 present.");
+        var index = args[0] >>> 0;
+        if (index >= ranges.length) throw ndMseError('IndexSizeError');
+        return ranges._edges[2 * index + edge];
+    }
+    ndTimeRanges.prototype.start = function (index) {
+        return ndTimeRangeAt(this, arguments, 0, 'start');
+    };
+    ndTimeRanges.prototype.end = function (index) {
+        return ndTimeRangeAt(this, arguments, 1, 'end');
+    };
+    if (typeof global.TimeRanges === 'function' && global.TimeRanges.prototype) {
+        try {
+            Object.setPrototypeOf(ndTimeRanges.prototype,
+                                  global.TimeRanges.prototype);
+        } catch (e) {}
+    }
+
+    function SourceBufferList() {
+        if (!(this instanceof SourceBufferList)) return new SourceBufferList();
+        this._items = [];
+        this.length = 0;
+        this.onaddsourcebuffer = null;
+        this.onremovesourcebuffer = null;
+    }
+    ndEventMethods(SourceBufferList.prototype);
+    SourceBufferList.prototype.item = function (index) {
+        return this._items[index >>> 0] || null;
+    };
+    SourceBufferList.prototype._sync = function () {
+        for (var i = 0; i < this.length; i++) {
+            try { delete this[i]; } catch (e) {}
+        }
+        this.length = this._items.length;
+        for (var j = 0; j < this._items.length; j++) this[j] = this._items[j];
+    };
+    SourceBufferList.prototype._push = function (buffer) {
+        this._items.push(buffer);
+        this._sync();
+        ndFireEvent(this, 'addsourcebuffer');
+    };
+    SourceBufferList.prototype._remove = function (buffer) {
+        var i = this._items.indexOf(buffer);
+        if (i < 0) return false;
+        this._items.splice(i, 1);
+        this._sync();
+        ndFireEvent(this, 'removesourcebuffer');
+        return true;
+    };
+
+    function ndNativeMediaType(type) {
+        return typeof global.__ndMseTypeSupported === 'function' &&
+            !!global.__ndMseTypeSupported(String(type || ''));
+    }
+    function ndSupportedMediaType(type) {
+        return ndNativeMediaType(type) ||
+            (typeof global.__ndMediaSourceTypeSupported === 'function' &&
+             !!global.__ndMediaSourceTypeSupported(String(type || '')));
+    }
+
+
+    function MediaSource() {
+        if (!(this instanceof MediaSource)) return new MediaSource();
+        this.sourceBuffers = new SourceBufferList();
+        this.activeSourceBuffers = new SourceBufferList();
+        this.readyState = 'closed';
+        this.onsourceopen = null;
+        this.onsourceended = null;
+        this.onsourceclose = null;
+        this._ndDuration = NaN;
+        this._ndUrl = '';
+        this._ndObjectURL = '';
+        this._ndId = typeof global.__ndMseCreate === 'function' ?
+            global.__ndMseCreate() : 0;
+    }
+    ndEventMethods(MediaSource.prototype);
+    MediaSource.isTypeSupported = ndSupportedMediaType;
+    Object.defineProperty(MediaSource.prototype, 'duration', {
+        configurable: true,
+        get: function () { return this._ndDuration; },
+        set: function (value) {
+            value = Number(value);
+            if (isNaN(value) || value < 0)
+                throw new TypeError('invalid duration');
+            if (this.readyState !== 'open')
+                throw ndMseError('InvalidStateError');
+            this._ndDuration = value;
+            if (this._ndId) global.__ndMseSetDuration(this._ndId, value);
+            var url = this._ndUrl;
+            if (!url || !global.document ||
+                !global.document.querySelectorAll)
+                return;
+            var nodes;
+            try { nodes = global.document.querySelectorAll('video,audio'); }
+            catch (e) { nodes = []; }
+            for (var i = 0; i < nodes.length; i++) {
+                var el = nodes[i];
+                var src = '';
+                try { src = el.src || el.getAttribute('src') || ''; }
+                catch (e) {}
+                if (src !== url) continue;
+                try {
+                    var prev = el._nd_duration;
+                    if (!(prev > value)) {
+                        el._nd_duration = value;
+                        if (typeof el.dispatchEvent === 'function' &&
+                            typeof Event === 'function')
+                            el.dispatchEvent(new Event('durationchange'));
+                    }
+                } catch (e) {}
+            }
+        }
+    });
+    MediaSource.prototype.addSourceBuffer = function (type) {
+        if (this.readyState !== 'open')
+            throw ndMseError('InvalidStateError');
+        type = String(type || '');
+        if (!MediaSource.isTypeSupported(type))
+            throw ndMseError('NotSupportedError');
+        var buffer = new SourceBuffer(this, type);
+        if (this._ndId && ndNativeMediaType(type)) {
+            buffer._ndId = global.__ndMseAddBuffer(this._ndId, type);
+            if (!buffer._ndId) throw ndMseError('NotSupportedError');
+        }
+        this.sourceBuffers._push(buffer);
+        this.activeSourceBuffers._push(buffer);
+        this._ndRefreshBlob();
+        return buffer;
+    };
+    MediaSource.prototype.removeSourceBuffer = function (buffer) {
+        if (this.readyState !== 'open')
+            throw ndMseError('InvalidStateError');
+        if (!this.sourceBuffers._remove(buffer))
+            throw ndMseError('NotFoundError');
+        if (buffer.updating) buffer.abort();
+        this.activeSourceBuffers._remove(buffer);
+        buffer._removed = true;
+        if (buffer._ndId) global.__ndMseRemoveBuffer(buffer._ndId);
+        this._ndRefreshBlob();
+    };
+    MediaSource.prototype.endOfStream = function () {
+        if (this.readyState !== 'open') throw ndMseError('InvalidStateError');
+        for (var i = 0; i < this.sourceBuffers.length; i++) {
+            var b = this.sourceBuffers.item(i);
+            if (b && b.updating) throw ndMseError('InvalidStateError');
+        }
+        this.readyState = 'ended';
+        if (this._ndId) global.__ndMseSetEnded(this._ndId, true);
+        this._ndRefreshBlob();
+        ndFireEvent(this, 'sourceended');
+    };
+    MediaSource.prototype.setLiveSeekableRange = function (start, end) {
+        if (this.readyState !== 'open') throw ndMseError('InvalidStateError');
+        start = Number(start);
+        end = Number(end);
+        if (!isFinite(start) || !isFinite(end) || start < 0 || start > end)
+            throw new TypeError('invalid live seekable range');
+        if (this._ndId) global.__ndMseSetLiveSeekableRange(this._ndId, start, end);
+    };
+    MediaSource.prototype.clearLiveSeekableRange = function () {
+        if (this.readyState !== 'open') throw ndMseError('InvalidStateError');
+        if (this._ndId) global.__ndMseSetLiveSeekableRange(this._ndId);
+    };
+    MediaSource.prototype._ndOpen = function () {
+        if (this.readyState !== 'closed') return;
+        this.readyState = 'open';
+        ndFireEvent(this, 'sourceopen');
+    };
+    MediaSource.prototype._ndRefreshBlob = function () {
+        if (!this._ndUrl || typeof Blob !== 'function' ||
+            typeof global.__ndUpdateBlobURL !== 'function')
+            return false;
+        var parts = [];
+        var type = '';
+        var selected = null;
+        for (var i = 0; i < this.sourceBuffers.length; i++) {
+            var buffer = this.sourceBuffers.item(i);
+            if (!buffer) continue;
+            if (!selected || buffer._type.indexOf('video/') === 0)
+                selected = buffer;
+            if (selected && selected._type.indexOf('video/') === 0)
+                break;
+        }
+        if (selected) {
+            type = selected._type || '';
+            for (var j = 0; j < selected._parts.length; j++)
+                parts.push(selected._parts[j]);
+        }
+        var blob = new Blob(parts, { type: type || 'application/octet-stream' });
+        var ok = !!global.__ndUpdateBlobURL(this._ndUrl, blob);
+        if (this._ndObjectURL && this._ndObjectURL !== this._ndUrl)
+            global.__ndUpdateBlobURL(this._ndObjectURL, blob);
+        return ok;
+    };
+
+    function SourceBuffer(mediaSource, type) {
+        if (!(this instanceof SourceBuffer)) return new SourceBuffer(mediaSource, type);
+        this.updating = false;
+        this.mode = 'segments';
+        this.timestampOffset = 0;
+        this.appendWindowStart = 0;
+        this.appendWindowEnd = Infinity;
+        this.onabort = null;
+        this.onerror = null;
+        this.onupdate = null;
+        this.onupdatestart = null;
+        this.onupdateend = null;
+        this._mediaSource = mediaSource || null;
+        this._type = String(type || '').split(';')[0].trim().toLowerCase();
+        this._fullType = String(type || '');
+        this._parts = [];
+        this._removed = false;
+        this._bytes = 0;
+        this._buffered = new ndTimeRanges(0, 0);
+        this._taskSeq = 0;
+        this._ndId = 0;
+    }
+    ndEventMethods(SourceBuffer.prototype);
+    Object.defineProperty(SourceBuffer.prototype, 'buffered', {
+        configurable: true,
+        get: function () { return this._buffered; }
+    });
+    SourceBuffer.prototype.appendBuffer = function (data) {
+        if (this._removed || !this._mediaSource ||
+            this._mediaSource.readyState === 'closed' || this.updating)
+            throw ndMseError('InvalidStateError');
+        if (this._mediaSource.readyState === 'ended') {
+            this._mediaSource.readyState = 'open';
+            if (this._mediaSource._ndId)
+                global.__ndMseSetEnded(this._mediaSource._ndId, false);
+            ndFireEvent(this._mediaSource, 'sourceopen');
+        }
+        if (this._ndId) return this._ndAppendNative(data);
+        var bytes = blobPartBytes(data);
+        var copy = new Uint8Array(bytes.length);
+        copy.set(bytes);
+        if (this._bytes + copy.length > 64 * 1024 * 1024)
+            throw ndMseError('QuotaExceededError');
+        this.updating = true;
+        ndFireEvent(this, 'updatestart');
+        var self = this;
+        var seq = ++this._taskSeq;
+        ndMediaTask(function () {
+            if (seq !== self._taskSeq) return;
+            var ms = self._mediaSource;
+            self._parts.push(copy);
+            self.updating = false;
+            self._bytes += copy.length;
+            var seconds = self._bytes > 0 ?
+                Math.max(0.001, self._bytes / 262144) : 0;
+            self._buffered = new ndTimeRanges(0, seconds);
+            if (ms) ms._ndRefreshBlob();
+            ndFireEvent(self, 'update');
+            ndFireEvent(self, 'updateend');
+        });
+    };
+    SourceBuffer.prototype._ndAppendNative = function (data) {
+        var result = global.__ndMseAppend(this._ndId, blobPartBytes(data),
+            Number(this.timestampOffset) || 0, this.mode === 'sequence',
+            Number(this.appendWindowStart) || 0,
+            this.appendWindowEnd === Infinity ? Infinity : Number(this.appendWindowEnd));
+        if (result.status === 'quota') throw ndMseError('QuotaExceededError');
+        this.updating = true;
+        ndFireEvent(this, 'updatestart');
+        var self = this;
+        var seq = ++this._taskSeq;
+        ndMediaTask(function () {
+            if (seq !== self._taskSeq) return;
+            self.updating = false;
+            if (result.status !== 'ok') {
+                ndFireEvent(self, 'error');
+                ndFireEvent(self, 'updateend');
+                var ms = self._mediaSource;
+                if (ms && ms.readyState === 'open') {
+                    try { ms.endOfStream('decode'); } catch (e) {}
+                }
+                return;
+            }
+            if (self.mode === 'sequence') self.timestampOffset = result.offset;
+            self._buffered = new ndTimeRanges(result.ranges || []);
+            ndFireEvent(self, 'update');
+            ndFireEvent(self, 'updateend');
+        });
+    };
+    function ndSourceBufferUpdate(self, run) {
+        return new Promise(function (resolve, reject) {
+            function done() {
+                self.removeEventListener('updateend', done);
+                self.removeEventListener('error', fail);
+                resolve();
+            }
+            function fail(ev) {
+                self.removeEventListener('updateend', done);
+                self.removeEventListener('error', fail);
+                reject(ev);
+            }
+            self.addEventListener('updateend', done);
+            self.addEventListener('error', fail);
+            try { run(); } catch (e) { fail(e); }
+        });
+    }
+    SourceBuffer.prototype.appendBufferAsync = function (data) {
+        var self = this;
+        return ndSourceBufferUpdate(self, function () { self.appendBuffer(data); });
+    };
+    SourceBuffer.prototype.remove = function (start, end) {
+        if (this._removed || !this._mediaSource ||
+            this._mediaSource.readyState === 'closed' || this.updating)
+            throw ndMseError('InvalidStateError');
+        var ms = this._mediaSource;
+        if (ms && ms.readyState === 'ended') {
+            ms.readyState = 'open';
+            ndFireEvent(ms, 'sourceopen');
+        }
+        start = Number(start);
+        end = Number(end);
+        if (!isFinite(start) || isNaN(end)) throw new TypeError('invalid range');
+        if (start < 0 || end <= start)
+            throw new TypeError('invalid range');
+        this.updating = true;
+        ndFireEvent(this, 'updatestart');
+        var self = this;
+        var seq = ++this._taskSeq;
+        if (this._ndId) {
+            ndMediaTask(function () {
+                if (seq !== self._taskSeq) return;
+                self._buffered = new ndTimeRanges(
+                    global.__ndMseRemove(self._ndId, start, end));
+                self.updating = false;
+                ndFireEvent(self, 'update');
+                ndFireEvent(self, 'updateend');
+            });
+            return;
+        }
+        ndMediaTask(function () {
+            if (seq !== self._taskSeq) return;
+            if (start <= 0 && end > 0) {
+                self._parts = [];
+                self._bytes = 0;
+                self._buffered = new ndTimeRanges(0, 0);
+            }
+            self.updating = false;
+            if (self._mediaSource) self._mediaSource._ndRefreshBlob();
+            ndFireEvent(self, 'update');
+            ndFireEvent(self, 'updateend');
+        });
+    };
+    SourceBuffer.prototype.removeAsync = function (start, end) {
+        var self = this;
+        return ndSourceBufferUpdate(self, function () { self.remove(start, end); });
+    };
+    SourceBuffer.prototype.abort = function () {
+        if (!this._mediaSource ||
+            this._mediaSource.readyState === 'closed')
+            throw ndMseError('InvalidStateError');
+        this._taskSeq++;
+        if (this._ndId) global.__ndMseAbort(this._ndId);
+        if (this.updating) {
+            this.updating = false;
+            ndFireEvent(this, 'abort');
+            ndFireEvent(this, 'updateend');
+        }
+    };
+    SourceBuffer.prototype.changeType = function (type) {
+        if (this._removed || !this._mediaSource ||
+            this._mediaSource.readyState === 'closed' || this.updating)
+            throw ndMseError('InvalidStateError');
+        type = String(type || '');
+        if (!MediaSource.isTypeSupported(type)) throw ndMseError('NotSupportedError');
+        this._fullType = type;
+        this._type = type.split(';')[0].trim().toLowerCase();
+        if (this._mediaSource) this._mediaSource._ndRefreshBlob();
+    };
+
+    replaceCtor('MediaSource', MediaSource);
+    replaceCtor('SourceBuffer', SourceBuffer);
+    replaceCtor('SourceBufferList', SourceBufferList);
+
+    if (typeof global.URL === 'function' &&
+        typeof global.URL.createObjectURL === 'function' &&
+        !global.URL.__ndMediaSourceObjectURL) {
+        var ndCreateObjectURL = global.URL.createObjectURL;
+        var ndRevokeObjectURL = global.URL.revokeObjectURL;
+        global.URL.createObjectURL = function (obj) {
+            if (obj instanceof MediaSource) {
+                var url = ndCreateObjectURL.call(this,
+                    new Blob([], { type: 'application/octet-stream' }));
+                obj._ndUrl = url;
+                obj._ndObjectURL = url;
+                if (obj._ndId) global.__ndMseBindUrl(obj._ndId, url);
+                obj._ndRefreshBlob();
+                ndMediaTask(function () { obj._ndOpen(); });
+                return url;
+            }
+            return ndCreateObjectURL.apply(this, arguments);
+        };
+        global.URL.revokeObjectURL = function () {
+            return ndRevokeObjectURL.apply(this, arguments);
+        };
+        try {
+            Object.defineProperty(global.URL, '__ndMediaSourceObjectURL', {
+                value: true, configurable: true
+            });
+        } catch (e) { global.URL.__ndMediaSourceObjectURL = true; }
+    }
+
     if (typeof global.URL === 'function' &&
         typeof global.URL.canParse !== 'function') {
         global.URL.canParse = function (url, base) {
@@ -3917,8 +4411,12 @@
                     return stream;
                 }
 
-                function build(wantAudio) {
+                function build(wantVideo, wantAudio) {
                     var tracks = [];
+                    if (wantVideo)
+                        tracks.push(makeTrack('video',
+                            typeof globalThis.__nd_camera_label === 'function'
+                                ? globalThis.__nd_camera_label() : 'Camera'));
                     if (wantAudio) tracks.push(makeTrack('audio', 'Microphone'));
                     return makeStream(tracks);
                 }
@@ -3932,15 +4430,10 @@
                             reject(new TypeError('getUserMedia: no media requested'));
                             return;
                         }
-                        // Weststar captures no video: there is no camera.
-                        if (wantVideo) {
-                            reject(makeError('NotFoundError', 'Requested device not found'));
-                            return;
-                        }
                         var decision = typeof globalThis.__nd_camera_request === 'function'
-                            ? globalThis.__nd_camera_request(false, wantAudio) : 'denied';
+                            ? globalThis.__nd_camera_request(wantVideo, wantAudio) : 'denied';
                         if (decision === 'granted')
-                            resolve(build(wantAudio));
+                            resolve(build(wantVideo, wantAudio));
                         else if (decision === 'denied')
                             reject(makeError('NotAllowedError', 'Permission denied'));
                         else
@@ -3950,7 +4443,17 @@
                 });
 
                 md.enumerateDevices = nativeize(function enumerateDevices() {
-                    return Promise.resolve([]);
+                    return new Promise(function (resolve) {
+                        var list = typeof globalThis.__nd_camera_enumerate === 'function'
+                            ? globalThis.__nd_camera_enumerate() : [];
+                        resolve((list || []).map(function (d) {
+                            return {
+                                deviceId: d.deviceId, groupId: d.groupId,
+                                kind: d.kind, label: d.label,
+                                toJSON: function () { return this; }
+                            };
+                        }));
+                    });
                 });
 
                 globalThis.__nd_camera_resolve_pending = function (allow) {
@@ -3961,12 +4464,12 @@
                             return;
                         }
                         var d = typeof globalThis.__nd_camera_request === 'function'
-                            ? globalThis.__nd_camera_request(false, p.wantAudio)
+                            ? globalThis.__nd_camera_request(p.wantVideo, p.wantAudio)
                             : 'denied';
                         if (d === 'denied')
                             p.reject(makeError('NotAllowedError', 'Permission denied'));
                         else
-                            p.resolve(build(p.wantAudio));
+                            p.resolve(build(p.wantVideo, p.wantAudio));
                     });
                 };
             })();

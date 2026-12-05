@@ -665,6 +665,22 @@ ns_bytes_new_take(void *data, size_t size)
     return ns_bytes_new_with_free_func(data, size, ns_free, data);
 }
 
+static void
+bytes_unref_parent(void *parent)
+{
+    ns_bytes_unref(parent);
+}
+
+NsGBytes *
+ns_bytes_new_from_bytes(NsGBytes *bytes, size_t offset, size_t length)
+{
+    if (!bytes || offset > bytes->size || length > bytes->size - offset)
+        return NULL;
+    return ns_bytes_new_with_free_func((const char *)bytes->data + offset,
+                                       length, bytes_unref_parent,
+                                       ns_bytes_ref(bytes));
+}
+
 NsGBytes *
 ns_bytes_new_static(const void *data, size_t size)
 {

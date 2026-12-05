@@ -796,6 +796,21 @@ is_inline_level_replaced(const ns_node *n, GHashTable *styles)
     return !ns_display_is_block_level(ns_css_display_of(s));
 }
 
+/* Natural size of a <video> recorded by the media element once its
+ * metadata is known; FALSE before then. */
+static gboolean
+video_natural_size(const ns_node *n, double *w, double *h)
+{
+    const char *size = n ? ns_element_get_attr(n, NS_MEDIA_SIZE_ATTR) : NULL;
+    int vw = 0, vh = 0;
+    if (!size || sscanf(size, "%dx%d", &vw, &vh) != 2 || vw <= 0 || vh <= 0 ||
+        vw > 65535 || vh > 65535)
+        return FALSE;
+    *w = vw;
+    *h = vh;
+    return TRUE;
+}
+
 static gboolean
 node_has_media_metadata(const ns_node *n)
 {
@@ -4592,6 +4607,13 @@ build_video_box(const ns_node *n)
     box->dom = n;
     ns_box_media *m = ns_box_media_ensure(box);
     if (src) m->video_src = g_strdup(src);
+    if (src && g_image_cache_for_layout) {
+        char *abs = g_base_url_for_layout
+            ? ns_url_resolve(g_base_url_for_layout, src) : NULL;
+        m->video = ns_image_cache_peek(g_image_cache_for_layout,
+                                       abs ? abs : src);
+        g_free(abs);
+    }
     const char *poster = ns_element_get_attr(n, "poster");
     const char *data_poster = ns_element_get_attr(n, "data-poster");
     const char *fallback_poster = ns_element_get_attr(n, NS_MEDIA_POSTER_ATTR);
@@ -4603,13 +4625,24 @@ build_video_box(const ns_node *n)
     if (poster && *poster) m->video_poster = g_strdup(poster);
     const char *ws = ns_element_get_attr(n, "width");
     const char *hs = ns_element_get_attr(n, "height");
-    /* No video is decoded, so a <video> has no natural size: it takes
-     * its width and height attributes, else the HTML default 300x150. */
     gboolean metadata = node_has_media_metadata(n);
-    double default_w = metadata ? 640 : 300;
-    double default_h = metadata ? 360 : 150;
+    const ns_image *decoded = m->video;
+    int intrinsic_w = decoded && decoded->loaded ? decoded->natural_width : 0;
+    int intrinsic_h = decoded && decoded->loaded ? decoded->natural_height : 0;
+    double reported_w, reported_h;
+    if ((intrinsic_w <= 0 || intrinsic_h <= 0) &&
+        video_natural_size(n, &reported_w, &reported_h)) {
+        intrinsic_w = (int)reported_w;
+        intrinsic_h = (int)reported_h;
+    }
+    double default_w = intrinsic_w > 0 ? intrinsic_w : (metadata ? 640 : 300);
+    double default_h = intrinsic_h > 0 ? intrinsic_h : (metadata ? 360 : 150);
     box->content_width  = ws ? g_ascii_strtod(ws, NULL) : default_w;
     box->content_height = hs ? g_ascii_strtod(hs, NULL) : default_h;
+    if (ws && !hs && intrinsic_w > 0 && intrinsic_h > 0)
+        box->content_height = box->content_width * intrinsic_h / intrinsic_w;
+    else if (hs && !ws && intrinsic_w > 0 && intrinsic_h > 0)
+        box->content_width = box->content_height * intrinsic_w / intrinsic_h;
     const char *audio = ns_element_get_attr(n, "data-audio-src");
     if (audio && *audio) m->video_audio_src = g_strdup(audio);
     return box;
@@ -7553,6 +7586,12 @@ layout_image(ns_box *box, double parent_content_width)
                    ? (double)img->natural_width / density : -1;
     double nat_h = (img && img->loaded && img->natural_height > 0)
                    ? (double)img->natural_height / density : -1;
+    double video_w, video_h;
+    if (box->kind == NS_BOX_VIDEO && nat_w < 0 && nat_h < 0 &&
+        video_natural_size(box->dom, &video_w, &video_h)) {
+        nat_w = video_w;
+        nat_h = video_h;
+    }
     if (declared_size) {
         if (nat_w < 0 && box->content_width  > 0) nat_w = box->content_width;
         if (nat_h < 0 && box->content_height > 0) nat_h = box->content_height;

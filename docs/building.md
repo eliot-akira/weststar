@@ -56,8 +56,12 @@ on-screen spell-checking (`-Dspellcheck`; Enchant is built on GLib and
 brings it along), `libopusfile-dev` / `libvorbis-dev` for native
 Ogg Opus/Vorbis decode in the audio mixer, `libthai-dev` for Thai word
 breaking, and `libbrotli-dev` and `libzstd-dev` for Brotli and zstd
-`Content-Encoding`, and `libepoxy-dev` and `glslang-dev` for WebGL
-(`libepoxy` and `glslang` in MSYS2). The build works without them.
+`Content-Encoding`, `libepoxy-dev` and `glslang-dev` for WebGL
+(`libepoxy` and `glslang` in MSYS2), and `libdav1d-dev`, `libvpx-dev`,
+`libopenh264-dev` and `libopus-dev` for AV1, VP9 and H.264 video and
+Opus sound in WebM (`dav1d`, `libvpx` and `opus` in MSYS2; Windows
+decodes through Media Foundation without them). The build works
+without them.
 
 ### Installing SDL3 from source
 
@@ -386,6 +390,10 @@ once (`apt install ccache` / `dnf install ccache`). Optionally use the
 | `ca_bundle` | empty | A file of CA certificates in PEM format, such as [Mozilla's set from curl.se](https://curl.se/docs/caextract.html), to compile into the browser as its own trust store for HTTPS. It is used where the system has no certificate file, and wherever the environment has `NS_CA_BUNDLE=builtin`, for a system whose own root certificates are too old. (`NS_CA_BUNDLE` may also name a certificate file to use, in any build.) The certificates are as old as the build: a browser built this way needs rebuilding to learn of new ones. |
 | `spellcheck` | `auto` | Spell checking in editable text through Enchant 2. `auto` builds it where Enchant is installed; `enabled` requires it; `disabled` leaves it out. The browser itself uses no GLib, but the system's Enchant is built on GLib and loads it for itself: the browser hands Enchant only C strings and includes no GLib header. |
 | `webgl` | `auto` | WebGL 1 and 2 over an offscreen OpenGL context through libepoxy, with every shader checked by glslang first. `auto` builds it where both are installed; `enabled` requires them; `disabled` leaves it out, and `getContext("webgl")` returns `null`. See [webgl.md](webgl.md). |
+| `av1` | `auto` | Decode AV1 `<video>` through libdav1d: the codec YouTube prefers. |
+| `vp9` | `auto` | Decode VP9 and VP8 `<video>` through libvpx. |
+| `h264` | `auto` | Decode H.264 `<video>` through OpenH264. The patent licence Cisco pays for covers only the OpenH264 binaries Cisco distributes, not a build from source. |
+| `mediafoundation` | `auto` | Decode `<video>` through Windows Media Foundation, the default on Windows: the system's H.264 decoder, and AV1 and VP9 where the Video Extensions are installed. `NS_VIDEO_DECODER=native` at run time uses the libraries above instead. MPEG-1 video is always built (pl_mpeg). |
 | `avif` | `auto` | Decode AVIF through libavif. Disabling drops a full AV1 decoder; AVIF images then fail to decode. |
 | `pdfjs` | `auto` | The PDF viewer, built on PDF.js and embedded at build time. `auto` builds it when PDF.js is available; `enabled` makes PDF.js a required dependency, so the build fails without it; `disabled` leaves the viewer out, and a PDF shows a link to the file. |
 | `pdfjs_dir` | *(empty)* | Directory of an installed PDF.js to use instead of the pinned release, such as Arch's `/usr/share/pdf.js`. See below. |
@@ -519,7 +527,7 @@ Others the browser reads:
 | `NS_EXTENSIONS_DIR` | WebExtensions directory (default `~/.local/share/weststar-extensions`). |
 | `NS_I18N_DIR` | Directory of the `.lang` UI catalogues. |
 | `NS_LOG_FILE`, `NS_NO_LOG_FILE` | Mirror the debug event log to a file (on by default only on Windows). |
-| `NS_CAMERA_ALLOW` | Grant every `getUserMedia` (microphone) request without asking. Headless/test runs only; ignored by the interactive browser. |
+| `NS_CAMERA_ALLOW` | Grant every camera request without asking. Headless/test runs only; ignored by the interactive browser. |
 | `NS_EARLY_JS_FILE` | Script file evaluated before each page's own scripts. Headless/test runs only; ignored by the interactive browser. |
 | `NS_FRAME_DUMP` | Directory to write every 30th rendered frame to as PNG (debugging; headless and tooling runs only). |
 | `NS_LAYERS` | `0` paints fixed boxes and transform/opacity animations into the page instead of compositing them as layers; `log` keeps layers and prints which boxes get one and why the others do not. |
