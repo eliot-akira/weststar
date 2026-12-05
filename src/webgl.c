@@ -21,6 +21,7 @@
 #include "net.h"
 #include "mainctx.h"
 #include "plat/ns_env.h"
+#include "plat/ns_fs.h"
 #include "plat/ns_plat.h"
 
 #define NS_UNPACK_FLIP_Y_WEBGL              0x9240
@@ -99,11 +100,11 @@ ns_webgl_startup(void)
      * from the shaders of the pages visited. */
     if (g_webgl_available) {
         if (cfg && cfg->private_mode) {
-            g_setenv("MESA_SHADER_CACHE_DISABLE", "true", FALSE);
+            ns_setenv("MESA_SHADER_CACHE_DISABLE", "true", false);
         } else if (!ns_getenv("MESA_SHADER_CACHE_DIR")) {
-            char *dir = g_build_filename(g_get_user_cache_dir(), NS_APP_DIR_NAME,
+            char *dir = g_build_filename(ns_fs_user_cache_dir(), NS_APP_DIR_NAME,
                                          "mesa", NULL);
-            g_setenv("MESA_SHADER_CACHE_DIR", dir, TRUE);
+            ns_setenv("MESA_SHADER_CACHE_DIR", dir, true);
             g_free(dir);
         }
     }
