@@ -10,6 +10,7 @@
 #include "mainctx.h"
 #include "security.h"
 #include "trace.h"
+#include "webgl.h"
 
 #define NS_ENGINE_STACK_BYTES ((size_t)8 * 1024 * 1024)
 
@@ -54,7 +55,7 @@ static gpointer
 engine_main(gpointer data)
 {
     (void)data;
-    ns_security_deny_exec_memory(FALSE, FALSE);
+    ns_security_deny_exec_memory(FALSE, ns_webgl_available());
     ns_loop_push_thread_default(g_loop);
     ns_engine_context_set(g_loop);
     ns_trace_thread_name("ns-engine");

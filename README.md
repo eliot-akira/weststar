@@ -67,7 +67,7 @@ Windows XP build.
 
 What is deliberately **not** in Weststar 1.0:
 
-- **WebGL 1/2 and WebGPU.** `canvas.getContext("webgl")` returns `null`.
+- **WebGPU.** WebGL 1 and 2 are there (see [docs/webgl.md](docs/webgl.md)).
 - **`<video>`**, Media Source Extensions and camera capture. A `<video>`
   shows a dark box with its controls; `<audio>` still plays through SDL's
   audio device.

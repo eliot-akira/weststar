@@ -81,6 +81,9 @@ char *ns_browser_key_full(ns_browser *browser, int kind, const char *key,
                           const char *code, int keycode, int mods,
                           int *out_prevented);
 int ns_browser_hover(ns_browser *browser, int x, int y);
+int ns_browser_pointer_locked(ns_browser *browser);
+void ns_browser_exit_pointer_lock(ns_browser *browser);
+int ns_browser_pointer_lock_move(ns_browser *browser, int dx, int dy);
 int ns_browser_scroll_at(ns_browser *browser, int x, int y, int dx, int dy);
 int ns_browser_scrollbar_press(ns_browser *browser, int x, int y);
 int ns_browser_scrollbar_drag(ns_browser *browser, int x, int y);

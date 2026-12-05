@@ -4,6 +4,17 @@ Significant changes in each release:
 
 Weststar SDL Browser 1.0.1:
 ===========================
+* WebGL 1 and 2 are back: `canvas.getContext("webgl")` and `"webgl2"`
+  draw through an offscreen OpenGL context, as in Northstar, with every
+  shader checked by glslang before the driver sees it. Built where
+  libepoxy and glslang are installed (`-Dwebgl`); *Enable WebGL* on
+  `about:settings` and `NS_NO_WEBGL=1` turn it off. See docs/webgl.md.
+* Pointer lock: `requestPointerLock()` now takes the mouse. The cursor
+  is hidden, `mousemove` and `pointermove` carry the mouse's own motion
+  in `movementX`/`movementY` however far it goes, and Escape or leaving
+  the window gives the pointer back (`pointerlockchange`). It was a flag
+  only before, so a game's view stopped turning at the window's edge.
+  With WebGL this runs the Quake port at qwasm.m-h.org.uk.
 * Dependencies: lexbor moves to master `7f9812f`, 18 commits after
   `b2ca101`: integer overflows in its array and object pool sizes, a
   tokenizer that freed tables it did not create, and URL parser fixes

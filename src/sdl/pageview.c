@@ -34,7 +34,8 @@
 typedef enum {
     REQ_LOAD, REQ_RENDER, REQ_LINK, REQ_CLICK, REQ_VIEWPORT, REQ_KEY,
     REQ_SELECT, REQ_HOVER, REQ_RELEASE, REQ_FIND, REQ_EXPORT,
-    REQ_DROPFILES, REQ_SCROLL, REQ_SCROLLBAR, REQ_CLOSE
+    REQ_DROPFILES, REQ_SCROLL, REQ_SCROLLBAR, REQ_LOCKMOVE, REQ_UNLOCK,
+    REQ_CLOSE
 } ReqType;
 
 typedef enum { ACT_HOVER, ACT_NAVIGATE, ACT_CONTEXT } LinkAct;
@@ -94,7 +95,7 @@ typedef struct {
 typedef enum {
     RES_PAGE, RES_FRAME, RES_LINK, RES_CLICK, RES_VIEWPORT, RES_KEY,
     RES_SELECT, RES_COPY, RES_HOVER, RES_RELEASE, RES_FIND, RES_EXPORT,
-    RES_DROPFILES, RES_SCROLL, RES_SCROLLBAR
+    RES_DROPFILES, RES_SCROLL, RES_SCROLLBAR, RES_LOCK
 } ResType;
 
 typedef struct {
@@ -129,6 +130,8 @@ typedef struct {
     int         layers_painted;
     char       *href;
     char       *cursor;
+    /* Whether the page held the pointer lock when this result was made. */
+    gboolean    pointer_locked;
     LinkAct     action;
     int         kind;
     int         prevented;
@@ -171,6 +174,10 @@ struct NsPageView {
     int              page_w, page_h;      /* CSS px */
     int              scroll_x, scroll_y;  /* CSS px */
     gboolean         opened;
+    /* Pointer lock: on while the page holds it; the movement not yet sent. */
+    gboolean         pointer_locked;
+    gboolean         lock_inflight;
+    double           lock_dx, lock_dy;
     gboolean         loading;
     gboolean         focused;
     double           zoom;
@@ -275,9 +282,12 @@ emit(NsPageView *v, NsViewEvent evt, const char *text)
 
 static gboolean on_result(gpointer data);
 
+/* Engine thread. */
 static void
 post(Res *res)
 {
+    res->pointer_locked = res->view->session &&
+                          ns_page_session_pointer_locked(res->view->session);
     ns_sdl_idle_add(on_result, res);
 }
 
@@ -559,6 +569,17 @@ run_req(gpointer data)
         res = res_new(v, RES_HOVER, req->seq);
         res->ok = ns_page_session_hover(s, req->x, req->y, &res->href,
                                         &res->cursor) == 1;
+        post(res);
+        break;
+    case REQ_LOCKMOVE:
+        res = res_new(v, RES_LOCK, req->seq);
+        res->ok = ns_page_session_pointer_lock_move(s, req->dx, req->dy) == 1;
+        post(res);
+        break;
+    case REQ_UNLOCK:
+        res = res_new(v, RES_LOCK, req->seq);
+        ns_page_session_exit_pointer_lock(s);
+        res->ok = TRUE;
         post(res);
         break;
     case REQ_SCROLL:
@@ -1257,6 +1278,67 @@ start_hover(NsPageView *v, int x, int y)
     push_req(v, req);
 }
 
+/* ---- pointer lock ------------------------------------------------------- */
+
+gboolean
+ns_page_view_pointer_locked(NsPageView *v)
+{
+    return v->pointer_locked;
+}
+
+static void
+start_lock_move(NsPageView *v)
+{
+    int dx = (int)v->lock_dx, dy = (int)v->lock_dy;
+    if (dx == 0 && dy == 0)
+        return;
+    v->lock_dx -= dx;
+    v->lock_dy -= dy;
+    v->lock_inflight = TRUE;
+    Req *req = g_new0(Req, 1);
+    req->type = REQ_LOCKMOVE;
+    req->dx = dx;
+    req->dy = dy;
+    push_req(v, req);
+}
+
+/* The mouse moved by dx,dy window pixels while locked. Movement that
+ * arrives while the engine is busy with the last adds up for the next. */
+void
+ns_page_view_mouse_rel(NsPageView *v, float dx, float dy)
+{
+    if (!v->opened || !v->pointer_locked)
+        return;
+    double scale = cur_scale(v);
+    if (scale <= 0)
+        scale = 1;
+    v->lock_dx += dx / scale;
+    v->lock_dy += dy / scale;
+    if (!v->lock_inflight)
+        start_lock_move(v);
+}
+
+void
+ns_page_view_exit_pointer_lock(NsPageView *v)
+{
+    if (!v->opened || !v->pointer_locked)
+        return;
+    Req *req = g_new0(Req, 1);
+    req->type = REQ_UNLOCK;
+    push_req(v, req);
+}
+
+/* Follows the page's lock as each result reports it. */
+static void
+sync_pointer_lock(NsPageView *v, gboolean locked)
+{
+    if (v->pointer_locked == locked)
+        return;
+    v->pointer_locked = locked;
+    v->lock_dx = v->lock_dy = 0;
+    emit(v, NS_VIEW_EVT_POINTER_LOCK, locked ? "1" : NULL);
+}
+
 /* kind 0 keydown, 1 keyup, 2 text, 3 typed key (keydown + keypress + text). */
 static void
 start_key_full(NsPageView *v, int kind, const char *key, const char *code,
@@ -1831,7 +1913,15 @@ on_result(gpointer data)
     NsPageView *v = res->view;
     if (v->closed)
         goto done;
+    sync_pointer_lock(v, res->pointer_locked);
     switch (res->type) {
+    case RES_LOCK:
+        v->lock_inflight = FALSE;
+        if (res->ok)
+            request_render(v);
+        if (v->pointer_locked)
+            start_lock_move(v);
+        break;
     case RES_PAGE:
         on_page(v, res);
         break;
@@ -2146,6 +2236,8 @@ ns_page_view_set_focus(NsPageView *v, gboolean focused)
 {
     if (v->focused == focused)
         return;
+    if (!focused)
+        ns_page_view_exit_pointer_lock(v);
     v->focused = focused;
     v->typed_pending = FALSE;
     request_render(v);
@@ -2199,6 +2291,10 @@ ns_page_view_key_down(NsPageView *v, const SDL_KeyboardEvent *k)
         return FALSE;
     SDL_Keymod mod = k->mod;
     int mods = ns_sdl_dom_mods(mod);
+    /* Escape is the user's way out of a pointer lock; the page gets the
+     * key as well. */
+    if (k->key == SDLK_ESCAPE)
+        ns_page_view_exit_pointer_lock(v);
     if (ns_sdl_key_types_text(k->key) && mods_allow_text(mod)) {
         /* The character comes in the text-input event that follows. */
         v->typed_pending = TRUE;

@@ -16,7 +16,8 @@ response protocol with the engine thread (`page_session.c`).
 So the shell goes first, and Cairo after it:
 
 1. **Import and rebrand.** Done.
-2. **Remove WebGL, WebGPU and video.** Done. WebGL needed an offscreen OpenGL
+2. **Remove WebGL, WebGPU and video.** Done; WebGL has since come back
+   (see [webgl.md](webgl.md)). WebGL needed an offscreen OpenGL
    context and the glslang validator; video needed GStreamer, Media
    Foundation, dav1d, libvpx and OpenH264, plus the video layer the GTK
    view composited under each frame. Both come out with their build
@@ -774,7 +775,7 @@ scale when a `scale()` animation enlarges it.
 | GTK print dialog, `print.c` pagination, `--export=pdf:` | removed for now: they drew through Cairo's PDF surface; printing and PDF export are to be redone without Cairo |
 | GTK file dialogs (Save Page, Save as PNG) | `SDL_ShowSaveFileDialog` |
 | Developer tools window | not yet |
-| WebGL (`webgl.c`, `glctx.c`, `glsl_validate.c`) | removed |
+| WebGL (`webgl.c`, `glctx.c`, `glsl_validate.c`) | removed with the GTK shell, then brought back as it was: it never drew through GTK, only into an offscreen context of its own (WGL, EGL or CGL) read back into the canvas |
 | Video (`video.c`, `av1.c`, `vp9.c`, `h264.c`, `avc.c`, `yuv.c`, `gstvideo.c`, `mfvideo.c`, `videodec.c`, `videoworker.c`, `videolayer.c`) | removed: a `<video>` fails with `MEDIA_ERR_SRC_NOT_SUPPORTED` and paints as a dark box with its controls; `canPlayType` answers `""` for every video type |
 | Media Source Extensions (`mse.c`, `mp4.c`, `webm.c`, `progressive.c`, `js_mse.c`) and its AAC/Opus decoders (`audiodec.c`, `src/audio/aac.c`) | removed: `MediaSource` and `SourceBuffer` are undefined |
 | Camera capture (V4L2 enumeration in `camera.c`) | removed: `getUserMedia({video})` rejects with `NotFoundError` and `enumerateDevices()` lists nothing; the per-site permission in `camera.c` stays for the (silent) microphone track |

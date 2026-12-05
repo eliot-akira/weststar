@@ -112,6 +112,11 @@ char *ns_page_session_link_at(ns_page_session *s, int x, int y,
                               char **out_cursor);
 int   ns_page_session_hover(ns_page_session *s, int x, int y,
                             char **out_href, char **out_cursor);
+/* Pointer lock: whether the page holds it, the pointer's movement while it
+ * does (1 if the page changed), and the user's release of it. */
+int   ns_page_session_pointer_locked(ns_page_session *s);
+int   ns_page_session_pointer_lock_move(ns_page_session *s, int dx, int dy);
+void  ns_page_session_exit_pointer_lock(ns_page_session *s);
 char *ns_page_session_click(ns_page_session *s, int x, int y, int mods);
 char *ns_page_session_release(ns_page_session *s, int *out_changed);
 char *ns_page_session_release_at(ns_page_session *s, int x, int y,

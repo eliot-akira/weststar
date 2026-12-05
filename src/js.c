@@ -61,6 +61,7 @@
 #include "security.h"
 #include "wasm.h"
 #include "shared_buffer.h"
+#include "webgl.h"
 #include "mainctx.h"
 #include "webcrypto.h"
 #include "ws.h"
@@ -4167,6 +4168,7 @@ ns_invalidate_wrapper(ns_node *n)
 {
     if (!n) return;
     ns_js *js = ns_active_js();
+    ns_webgl_node_freed(n);
     ns_mut_scrub_node(js, n);
     ns_attr_detach_owner(js, n);
     ns_attribute_map_release_owner(js, n);
@@ -18878,6 +18880,13 @@ ns_target_make_event(JSContext *ctx, JSValueConst target, const char *type)
     return ev;
 }
 
+/* ns_target_make_event for other files (WebGL context-lost events). */
+JSValue
+ns_js_realm_event(JSContext *ctx, JSValueConst target, const char *type)
+{
+    return ns_target_make_event(ctx, target, type);
+}
+
 typedef struct {
     JSValue  global;
     JSValue  prev;
@@ -31400,6 +31409,10 @@ ns_js_dispatch_mouse_event(ns_js *js, const ns_node *target, const char *type,
         js->last_mouse_x[slot] = client_x;
         js->last_mouse_y[slot] = client_y;
         js->has_last_mouse[slot] = TRUE;
+        if (js->lock_move_set && js->pointer_lock_element) {
+            move_x = js->lock_move_x;
+            move_y = js->lock_move_y;
+        }
     }
     JS_SetPropertyStr(ctx, event, "movementX", JS_NewInt32(ctx, move_x));
     JS_SetPropertyStr(ctx, event, "movementY", JS_NewInt32(ctx, move_y));
@@ -37471,6 +37484,34 @@ ns_document_exitPointerLock(JSContext *ctx, JSValueConst this_val,
                                  "pointerlockchange", NULL);
     }
     return JS_UNDEFINED;
+}
+
+/* The element the pointer is locked to, or NULL. */
+const ns_node *
+ns_js_pointer_lock_node(ns_js *js)
+{
+    return js ? js->pointer_lock_element : NULL;
+}
+
+/* Releases the pointer lock as exitPointerLock() does: the user's way out. */
+void
+ns_js_exit_pointer_lock(ns_js *js)
+{
+    if (!js || !js->pointer_lock_element) return;
+    js->pointer_lock_element = NULL;
+    if (js->current_doc && !js->halted)
+        ns_js_dispatch_event(js, js->current_doc, "pointerlockchange", NULL);
+}
+
+/* The movementX/Y of the pointer-move events dispatched until it is
+ * cleared again (set FALSE). */
+void
+ns_js_set_lock_movement(ns_js *js, gboolean set, int dx, int dy)
+{
+    if (!js) return;
+    js->lock_move_set = set;
+    js->lock_move_x = dx;
+    js->lock_move_y = dy;
 }
 
 static JSValue
@@ -45145,12 +45186,16 @@ ns_element_toDataURL(JSContext *ctx, JSValueConst this_val,
     (void)argc; (void)argv;
     const ns_node *el = ns_unwrap_element(this_val);
     if (!el || !js_from_ctx(ctx)) return JS_NewString(ctx, "data:,");
-    ns_canvas_state *st = ns_canvas_state_for(js_from_ctx(ctx), el);
-    if (!st || !st->surf) return JS_NewString(ctx, "data:,");
-    if (!st->origin_clean)
-        return ns_throw_security_error(ctx,
-            "Tainted canvases may not be exported.");
-    gfx_surface_t *surf = st->surf;
+    /* A WebGL canvas exports its drawing buffer; it is never tainted. */
+    gfx_surface_t *surf = ns_webgl_canvas_surface(el);
+    if (!surf) {
+        ns_canvas_state *st = ns_canvas_state_for(js_from_ctx(ctx), el);
+        if (!st || !st->surf) return JS_NewString(ctx, "data:,");
+        if (!st->origin_clean)
+            return ns_throw_security_error(ctx,
+                "Tainted canvases may not be exported.");
+        surf = st->surf;
+    }
     GByteArray *buf = g_byte_array_new();
     gfx_status_t s = gfx_surface_write_to_png_stream(surf,
         ns_canvas_png_write, buf);
@@ -45174,14 +45219,16 @@ ns_element_toBlob(JSContext *ctx, JSValueConst this_val,
 {
     if (argc < 1 || !JS_IsFunction(ctx, argv[0])) return JS_UNDEFINED;
     const ns_node *el = ns_unwrap_element(this_val);
-    ns_canvas_state *st = el && js_from_ctx(ctx)
+    gfx_surface_t *gl_surf = el ? ns_webgl_canvas_surface(el) : NULL;
+    ns_canvas_state *st = !gl_surf && el && js_from_ctx(ctx)
         ? ns_canvas_state_for(js_from_ctx(ctx), el) : NULL;
     if (st && !st->origin_clean)
         return ns_throw_security_error(ctx,
             "Tainted canvases may not be exported.");
     JSValue cb = JS_DupValue(ctx, argv[0]);
     JSValue blob = JS_NULL;
-    if (st) blob = ns_canvas_blob_from_surface(ctx, st->surf);
+    if (gl_surf) blob = ns_canvas_blob_from_surface(ctx, gl_surf);
+    else if (st) blob = ns_canvas_blob_from_surface(ctx, st->surf);
     JSValueConst cb_args[1] = { blob };
     JSValue r = JS_Call(ctx, cb, JS_UNDEFINED, 1, cb_args);
     if (JS_IsException(r)) JS_FreeValue(ctx, JS_GetException(ctx));
@@ -54371,6 +54418,7 @@ ns_js_new(ns_js_log_cb log_cb, gpointer log_user_data,
     JS_FreeValue(ctx, crypto_obj);
 
     ns_wasm_install(ctx, global);
+    ns_webgl_install(ctx, global);
 
     JSValue local_obj = JS_NewObjectClass(ctx, ns_storage_class_id);
     JS_SetOpaque(local_obj, js->local_storage);

@@ -137,6 +137,7 @@ struct ns_browser {
     ns_selection    selection;
     gboolean        selection_dragged;
     const ns_node  *hover_node;
+    int             hover_x, hover_y;
     const ns_node  *open_select;
     gboolean        datalist_suppressed;
     const ns_node  *press_node;
@@ -3177,6 +3178,8 @@ ns_browser_hover(ns_browser *browser, int x, int y)
     const ns_node *prev = browser->hover_node;
     gboolean changed = node != prev;
     browser->hover_node = node;
+    browser->hover_x = x;
+    browser->hover_y = y;
     if (browser->press_active) {
         if (x != browser->pointer_x || y != browser->pointer_y)
             browser->pointer_moved = TRUE;
@@ -3231,6 +3234,43 @@ ns_browser_hover(ns_browser *browser, int x, int y)
             return 1;
         }
         browser->hover_restyle_pending = TRUE;
+    }
+    return 0;
+}
+
+/* Whether a page holds the pointer lock (Element.requestPointerLock()). */
+int
+ns_browser_pointer_locked(ns_browser *browser)
+{
+    return browser && browser->js &&
+           ns_js_pointer_lock_node(browser->js) != NULL;
+}
+
+void
+ns_browser_exit_pointer_lock(ns_browser *browser)
+{
+    if (browser && browser->js)
+        ns_js_exit_pointer_lock(browser->js);
+}
+
+/* The pointer moved by dx,dy while locked: pointermove and mousemove go to
+ * the element holding the lock, with that movement and the position the
+ * pointer had when it was locked. 1 if the page was laid out again. */
+int
+ns_browser_pointer_lock_move(ns_browser *browser, int dx, int dy)
+{
+    if (!browser || !browser->layout || !browser->js) return -1;
+    browser_prune_cached_nodes(browser);
+    const ns_node *target = ns_js_pointer_lock_node(browser->js);
+    if (!target) return 0;
+    ns_js_set_lock_movement(browser->js, TRUE, dx, dy);
+    browser_hover_dispatch(browser, target, browser->hover_x, browser->hover_y,
+                           "pointermove", "mousemove", NULL);
+    ns_js_set_lock_movement(browser->js, FALSE, 0, 0);
+    if (browser_absorb_js_mutation(browser) == BROWSER_JS_RELAYOUT) {
+        browser_relayout(browser);
+        browser->dirty = FALSE;
+        return 1;
     }
     return 0;
 }
